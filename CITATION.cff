@@ -1,0 +1,151 @@
+cff-version: 1.2.0
+message: "If you use this Lean 4 formalization, proof-free specification, exact Python verifier, or manuscript, please cite it using these metadata."
+type: software
+title: "Auditable Collusion-Resistant Delegated Authorization: Imperfect-Transfer Cones, Non-Convex Staking Phase Transitions, and Mediated-Equilibrium Separation"
+version: "1.0.0"
+date-released: "2026-12-16"
+authors:
+  - family-names: "Lee"
+    given-names: "Yoon-Jong"
+    affiliation: "Independent Researcher"
+    email: "kpclee22@gmail.com"
+    orcid: "https://orcid.org/0009-0003-8085-8815"
+license: MIT
+doi: "10.5281/zenodo.25260759"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25260759"
+    description: "Zenodo archival Version DOI (v1.0.0)"
+  - type: doi
+    value: "10.5281/zenodo.25260758"
+    description: "Zenodo Concept DOI (always resolves to latest version)"
+repository-code: "https://github.com/kpcpark/collusion-resistant-authorization"
+url: "https://doi.org/10.5281/zenodo.25260758"
+keywords:
+  - delegated authorization
+  - coalitional alignment
+  - collusion deterrence
+  - imperfect side transfers
+  - non-convex staking
+  - mediated equilibria
+  - coarse correlated equilibrium
+  - individually rational correlated profiles
+  - Farkas duality
+  - Markov decision processes
+  - formal verification
+  - Lean 4
+  - Mathlib4
+references:
+  - type: article
+    title: "Delegating Authorization to Misaligned Agents: Coalitional Alignment and Safe Control"
+    authors:
+      - family-names: "Collina"
+        given-names: "Natalie"
+      - family-names: "Goel"
+        given-names: "Surbhi"
+      - family-names: "Roth"
+        given-names: "Aaron"
+      - family-names: "Sengupta"
+        given-names: "Sikata Bela"
+    year: 2026
+    doi: "10.48550/arXiv.2609.15803"
+    identifiers:
+      - type: other
+        value: "arXiv:2609.15803v2"
+    url: "https://arxiv.org/abs/2609.15803"
+  - type: conference-paper
+    title: "When One Leak Pays Forever: Context Binding and the Price of Deterring Collusion"
+    authors:
+      - family-names: "Lin"
+        given-names: "Tingyi"
+      - family-names: "Yu"
+        given-names: "Shawn"
+      - family-names: "Lai"
+        given-names: "Ruoran"
+      - family-names: "Zhang"
+        given-names: "Huanxi"
+    collection-title: "Advances in Neural Information Processing Systems (NeurIPS)"
+    year: 2026
+    doi: "10.48550/arXiv.2609.36667"
+    identifiers:
+      - type: other
+        value: "arXiv:2609.36667v2"
+    url: "https://arxiv.org/abs/2609.36667"
+  - type: article
+    title: "Delegation in Strategic Environments and Equilibrium Uniqueness"
+    authors:
+      - family-names: "Sandomirskiy"
+        given-names: "Fedor"
+      - family-names: "Wincelberg"
+        given-names: "Ben"
+    year: 2026
+    doi: "10.48550/arXiv.2602.21470"
+    identifiers:
+      - type: other
+        value: "arXiv:2602.21470v1"
+    url: "https://arxiv.org/abs/2602.21470"
+  - type: article
+    title: "Subjectivity and correlation in randomized strategies"
+    authors:
+      - family-names: "Aumann"
+        given-names: "Robert J."
+    journal: "Journal of Mathematical Economics"
+    volume: 1
+    issue: 1
+    start: 67
+    end: 96
+    year: 1974
+    doi: "10.1016/0304-4068(74)90037-8"
+  - type: article
+    title: "Strategically zero-sum games: The class of games whose completely mixed equilibria cannot be improved upon"
+    authors:
+      - family-names: "Moulin"
+        given-names: "Hervé"
+      - family-names: "Vial"
+        given-names: "Jean-Philippe"
+    journal: "International Journal of Game Theory"
+    volume: 7
+    issue: 3
+    start: 201
+    end: 221
+    year: 1978
+    doi: "10.1007/BF01769190"
+  - type: book
+    title: "Game Theory: Analysis of Conflict"
+    authors:
+      - family-names: "Myerson"
+        given-names: "Roger B."
+    publisher:
+      name: "Harvard University Press"
+    year: 1991
+  - type: article
+    title: "Crime and Punishment: An Economic Approach"
+    authors:
+      - family-names: "Becker"
+        given-names: "Gary S."
+    journal: "Journal of Political Economy"
+    volume: 76
+    issue: 2
+    start: 169
+    end: 217
+    year: 1968
+    doi: "10.1086/259394"
+  - type: conference-paper
+    title: "The Lean 4 Theorem Prover and Programming Language"
+    authors:
+      - family-names: "de Moura"
+        given-names: "Leonardo"
+      - family-names: "Ullrich"
+        given-names: "Sebastian"
+    collection-title: "Automated Deduction - CADE 28"
+    year: 2021
+    start: 625
+    end: 635
+  - type: conference-paper
+    title: "The Lean Mathematical Library"
+    authors:
+      - name: "The mathlib Community"
+    collection-title: "Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020)"
+    year: 2020
+    start: 367
+    end: 381

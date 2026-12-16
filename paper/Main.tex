@@ -1,0 +1,859 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\emergencystretch=2.2em
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue,
+  pdftitle={Auditable Collusion-Resistant Delegated Authorization: Imperfect-Transfer Cones, Non-Convex Staking Phase Transitions, and Mediated-Equilibrium Separation},
+  pdfauthor={Yoon-Jong Lee}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prb}{\mathbb{P}}
+\newcommand{\id}[1]{\textup{\texttt{#1}}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\cC}{\mathcal{C}}
+\newcommand{\cR}{\mathcal{R}}
+\newcommand{\cW}{\mathcal{W}}
+\newcommand{\cM}{\mathcal{M}}
+\newcommand{\cB}{\mathcal{B}}
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\cT}{\mathcal{T}}
+\newcommand{\NE}{\mathrm{NE}}
+\newcommand{\MNE}{\mathrm{MixedNE}}
+\newcommand{\CE}{\mathrm{CE}}
+\newcommand{\CCE}{\mathrm{CCE}}
+\newcommand{\IRCP}{\mathrm{IRCP}}
+\newcommand{\Fact}{F_{\mathrm{act}}^\star}
+\newcommand{\Fpass}{F_{\mathrm{pass}}^\star}
+\newcommand{\Fpv}{F_{\mathrm{pv}}^\star}
+\newcommand{\Fend}{F_{\mathrm{end}}^\star}
+\newcommand{\Fnorev}{F_{\mathrm{no\text{-}rev}}^\star}
+
+\title{Auditable Collusion-Resistant Delegated Authorization:\\[3pt]
+{\Large Imperfect-Transfer Cones, Non-Convex Staking Phase Transitions,\\
+and Mediated-Equilibrium Separation}}
+
+\author{
+  Yoon-Jong Lee\thanks{Email: \texttt{kpclee22@gmail.com}; ORCID: \url{https://orcid.org/0009-0003-8085-8815}. Archival Zenodo deposit: Concept DOI \url{https://doi.org/10.5281/zenodo.25260758} (v1.0.0: \url{https://doi.org/10.5281/zenodo.25260759}). Standalone Lean~4.36.0 + Mathlib4 formalization (all 12 \texttt{.lean} files with Lean~4.36 \texttt{module} headers), proof-free specification \texttt{CollusionAuth/Statement.lean} (982 lines, 55,815 bytes), line-by-line review guide \texttt{REVIEW\_GUIDE.md}, structured metadata \texttt{formalization.yaml} (v0.4), and pure-stdlib Zero-Float exact Python verification suite at \url{https://github.com/kpcpark/collusion-resistant-authorization}.} \\
+  \small Independent Researcher
+}
+
+\date{December 16, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We develop a unified three-parameter theory $(\eta, p, w)$ of auditable collusion-resistant delegated authorization with side-transfer efficiency $\eta \in [0,1]$, audit probability $p \in [0,1]$, and reuse window $w \ge 1$, extending Collina et al.\ (arXiv:2609.15803v2), Lin et al.\ (NeurIPS~2026, arXiv:2609.36667v2), and Sandomirskiy--Wincelberg (arXiv:2602.21470v1). First, proving transfer feasibility equals $\Phi_\eta(W,x)=\sum_{i\in W}\min(\eta x_i,x_i)\ge 0$, algebraic Farkas duality characterizes collusion-soundness via condition-number conical covers ($\eta\Lambda\le\lambda_i\le\Lambda$), giving a $1/\eta$ slashing law and a lottery paradox collapsing unanimity soundness to $\eta<2/M$. Second, resolving Lin et al.\ Open Problem~4 on $(n-k)$-of-$n$ committees, we derive the exact minimum stake $Y^\star(n,k,\eta)$ across three regimes, show $S_n$-symmetrization fails on $\eta \in [0,(n-k-1)/(n-1))$, and separate minimal- from all-winning veto bounds. Third, across $\NE\subseteq\CE\subseteq\CCE\subseteq\IRCP$ under auditable voting, we extend unaudited veto equivalence to $\IRCP$, prove an infinitesimal $\CCE$ safety jump and strategic enforcement for $\tau_i>0$ on A1-sound harmful profiles, establish maximin collapse and an $\IRCP$ ceiling, and separate $\CCE$ from $\IRCP$ via an extortion floor and an $\frac{n}{n-k}\times$ scapegoat gap. Fourth, solving Lin et al.\ \S7 non-terminal persistence, we prove $\Fact<\Fpass(w)<\Fpv(w)<\Fend(w)$ with $\delta^w$ convergence to $\Fnorev$, lift $\eta$-covers to discounted MDPs modulo shaping, and break unanimity safety for $M>2$. All theorems and five witnesses are verified in Lean~4.36.0 + Mathlib4 (7,327 lines, 140 source / 147 kernel theorems, zero \texttt{sorry}).
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+When a human principal delegates execution approval of potentially harmful actions to a committee of imperfectly aligned AI reviewers under a monotone authorization rule $\cW \subseteq 2^N$, security is governed by three interacting operational forces:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \emph{Imperfect side transfers ($\eta \in [0, 1]$):} A reviewer who gains from an unsafe proposal may bribe a reluctant peer, transferring $1$ unit of value at lossy efficiency $\eta$ received per unit paid ($\eta = 0$ forbids bribes; $\eta = 1$ models frictionless transferable utility).
+  \item \emph{Accountable auditing and stake slashing ($p \in [0, 1]$):} Executed harmful actions (or approval votes) are audited and traced with probability $p$, slashing posted stake $s_i \ge 0$ (expected penalty $\tau_i = p s_i$) and revoking traced committee members.
+  \item \emph{Context-reuse persistence ($w \ge 1$):} Once an untraced breach succeeds, a coalition may continue exploiting the authorization across $w$ consecutive rounds without assuming single-leak termination.
+\end{enumerate}
+
+Three recent foundational works analyze complementary corners of this landscape under exact structural idealizations.
+Collina, Goel, Roth, and Sengupta~\cite{collina2026} (Anchor~A1) introduced coalitional authorization for misaligned reviewers, proving that sincere soundness is equivalent to conical coverage of principal utility (Theorems~1 and~5), lifting local coverage to discounted MDPs (Theorems~2 and~6), characterizing mixed-Nash safety by veto coverage (Proposition~6), proving unanimity Nash safety (Corollary~7), and showing that $k \ge 1$ tolerance admits unsafe all-approve Nash equilibria (Proposition~3). Anchor~A1 assumes strictly zero side transfers ($\eta = 0$), zero accountable auditing ($p = 0$), and Nash or $c$-coalitional stability without mediated correlation.
+Lin, Yu, Lai, and Zhang~\cite{lin2026} (Anchor~A2, NeurIPS~2026) studied deterrence of collusion on monotone access structures under context binding and discounted tracing (Theorems~4.1 and~4.5, Corollaries~4.7--4.9, Corollary~B.1), assuming frictionless transferable utility ($\eta = 1$) and terminal single leaks, while explicitly posing \emph{Section~8 Open Problem~4} (imperfect side transfers $\eta \in (0, 1)$), \emph{Open Problem~1} (endogenous coalition values), and \emph{Section~7} non-terminal persistence as open challenges.
+Sandomirskiy and Wincelberg~\cite{sandomirskiy2026} (Anchor~A3) characterized equilibrium uniqueness across the mediated hierarchy $\NE \subseteq \CE \subseteq \CCE \subseteq \IRCP$ in abstract normal-form games via strategic equivalence (Theorem~4.1, Equation~(4.1)) and affine equivalence (Definition~3.1, Theorem~3.1) to enforcement games, without specializing to monotone auditable voting or quantifying harm when $\IRCP$ is non-unique.
+
+In this paper, we conservatively unify and extend~\cite{collina2026,lin2026,sandomirskiy2026} using exactly three free model parameters $(\eta, p, w)$. Setting $\eta = 0, p = 0$ recovers Anchor~A1 verbatim; setting $\eta = 1$ recovers Anchor~A2's transferable-utility covering and context-binding bounds verbatim; and all base inclusions and enforcement lemmas of Anchor~A3 are recovered inside a clean baseline module (\id{FoundationSpec\_Prop}) before establishing four universally quantified theorems and five constructive non-vacuity witnesses.
+
+\subsection{Summary of main results}\label{subsec:summary}
+
+All four headline theorems and five constructive witnesses are universally quantified over finite discrete domains and machine-checked in Lean~4.36.0 + Mathlib4~\cite{demoura2021,mathlib2020}:
+
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Imperfect-transfer cones, stake duality, $1/\eta$ amplification, and the $2/M$ non-monotonicity paradox (Theorem~\ref{thm:main1}, Section~\ref{sec:main1}).}
+  For any finite coalition $W$, payoff vector $x \in \R^W$, and $\eta \in [0, 1]$, bilateral transfer-matrix feasibility ($\exists T \ge 0$, $T_{ii} = 0$, $x_i - \sum_j T_{ij} + \eta \sum_j T_{ji} \ge 0$) is equivalent to $\Phi_\eta(W, x) := \sum_{i \in W} \min(\eta x_i, x_i) \ge 0$ and to all $2^{|W|}$ corner inequalities $\sum_{i \in W} \theta_i x_i \ge 0$ ($\theta \in \{\eta, 1\}^W$). Pure algebraic homogenized Fourier--Motzkin Farkas duality then proves that $(\varepsilon, \eta, p, s)$-collusion-soundness holds \emph{if and only if} there exist $\Lambda \ge 0$ and $\lambda : W \to [\eta \Lambda, \Lambda]$ such that
+  \[
+    u_P - \sum_{i \in W} \lambda_i u_i \;\in\; \cR^-_{\varepsilon + p \sum_{i \in W} \lambda_i s_i}(\cD).
+  \]
+  At $\varepsilon = 0, \eta = 1$, this recovers~\cite{lin2026} Corollary~4.9's endogenous covering inequality as an exact one-way corollary. For any two-reviewer proposal with winner gain $g_1 > 0$, reluctant loss $-g_2 < 0$, and $\eta g_1 > g_2$, slashing only the reluctant reviewer requires expected stake $\tau_2^\star = \eta g_1 - g_2$ whereas slashing only the winner requires $\tau_1^\star = \frac{1}{\eta}\tau_2^\star$ (exact $1/\eta$ amplification). Finally, on a concrete three-outcome lottery model inside Anchor~A1's framework, adding a single misaligned reviewer $u_3 = (-M, 0, 0)$ to an always-sound two-reviewer unanimous panel preserves $\eta = 0$ soundness yet collapses unanimity soundness to the sharp open boundary $\eta < 2/M \to 0$.
+
+  \item \textbf{Non-convex staking phase transition, $S_n$ symmetrization failure, and weighted veto separation (Theorem~\ref{thm:main2}, Section~\ref{sec:main2}; resolving Anchor~A2 Open Problem~4).}
+  On homogeneous $k$-tolerant $(n-k)$-of-$n$ committees ($m = n - k$, normalized stakes $y_i = p s_i / v$), strict deterrence of minimal winning coalitions is equivalent to strict deterrence of all winning coalitions, and every strictly deterring profile satisfies $\sum_{i=1}^n y_i > Y^\star(n, k, \eta) := \min_{1 \le r \le m} f_{n,k,\eta}(r)$ where
+  \[
+    f_{n,k,\eta}(r) \;:=\; (1 - \eta) r + \frac{\eta k m}{r} + k + \eta(m - k),
+  \]
+  alongside the division-free squared AM--GM bound $(Y^\star - k - \eta(n-2k))^2 \ge 4\eta(1-\eta)km$ and constructive $\delta$-tight $r$-core hostage profiles. As $\eta$ varies across $[0, 1]$, $Y^\star$ undergoes a seamless three-regime phase transition meeting continuously at $\eta_1 = \frac{2}{km+2}$ and $\eta_2 = \frac{m-1}{n-1}$: uniform staking ($r = m$, cost $n$) is optimal iff $\eta \ge \eta_2$; minimal blocking-set hostages ($r = 1$) are optimal iff $k = 0 \vee m = 1 \vee \eta \le \eta_1$; and strict interior partial cores ($2 \le r^\star \le m-1$) strictly dominate both endpoints whenever $k \ge 1, m \ge 3, \eta_1 < \eta < \eta_2$. Across the entire half-open interval $\eta \in [0, \eta_2)$, every permutation $\pi \cdot y^\star$ strictly deters all winning coalitions, yet their $S_n$-uniform convex average $\bar{y}$ satisfies $\bar{y}_i < 1$ and \emph{fails deterrence on every winning coalition}, shattering~\cite{lin2026} Corollary~4.9's convex covering-LP region. For general proper monotone rules, blocking-set all-winning and minimal-only upper bounds separate strictly on weighted veto rules \id{veto1Of3Rule} and \id{veto2Of3Rule}.
+
+  \item \textbf{Mediated equilibrium hierarchy under accountable auditing: infinitesimal $\CCE$ jump, extortion floor, and $\frac{n}{n-k}\times$ rotating-scapegoat separation (Theorem~\ref{thm:main3}, Section~\ref{sec:main3}).}
+  On Execution-Triggered (Variant~I) and Unconditional (Variant~II) auditable approval voting games over $\{0, 1\}^n$: at $\tau \equiv 0$, $\IRCP$ soundness, $\MNE$ soundness, and veto-set conical coverage coincide (extending~\cite{collina2026} Proposition~6). On any A1-sound harmful profile ($\forall W \in \cW, \exists i \in W, x_i \le 0$), any arbitrarily small $\tau_i > 0$ forces Variant~I $\CCE$ execution probability to $0$ and renders Variant~II strategically equivalent to an Anchor~A3 enforcement game (unique $\CCE = \{\mathbf{0}\}$). For every proper non-dictatorial rule, pure maximin, mixed maximin, and correlated minmax collapse to the exact reservation value $\underline{v}_i = x_i \mathbf{1}[i \notin V(\cW) \wedge x_i < 0]$, yielding a division-free $\IRCP$ cartel ceiling $\Pr_\mu[S(a) \in \cW](1 + \Lambda_{\IRCP}^\star) \le 1$ with constructive Fourier--Motzkin attainment. On symmetric $(n-k)$-of-$n$ committees ($1 \le k \le n - 2$), uniform negative-gain extortion ($x_i = -x < 0$) leaves $\CCE$ completely safe yet sustains an irreducible $\IRCP$ floor $q_{\IRCP}^\star = \frac{nx}{nx + (n-k)\tau} > 0$ for all finite $\tau$, while uniform positive-gain rotating scapegoats ($x_i = +x > 0$) snap to unique $\CCE = \{\mathbf{0}\}$ iff $\tau > x$ (\cite{sandomirskiy2026} Theorem~4.1) yet execute with probability $1$ under $\IRCP$ up to $\tau = \frac{n}{n-k}x$, achieving affine enforcement (\cite{sandomirskiy2026} Theorem~3.1, unique $\IRCP = \{\mathbf{0}\}$) iff $\tau > \frac{n}{n-k}x$.
+
+  \item \textbf{Non-terminal four-step Bellman chain, discounted MDP $\eta$-lifting, Anchor~A1 Corollary~7 breakdown, and non-vacuity suite $\mathrm{NV1}$--$\mathrm{NV5}$ (Theorems~\ref{thm:main4} and~\ref{thm:nv}, Section~\ref{sec:main4}; resolving Anchor~A2 Section~7).}
+  Dropping Anchor~A2's single-leak terminal assumption via the re-entry Bellman fixed-point equation $V = \max(0, G - K + \rho V)$, we prove for all $w \ge 2, v > 0, p, \delta \in (0, 1)$ the strict four-step separation chain
+  \begin{align*}
+    \Fact &< \Fpass(w) < \Fpv(w) < \Fend(w), \\
+    \Fpass(w) &< \Fnorev, \qquad \Fnorev - \Fpass(w) \le \delta^w \Fnorev.
+  \end{align*}
+  We lift statewise all-winning $\eta$-collusion covers to finite- and infinite-horizon discounted MDPs for arbitrary history-adaptive policies, establish reward-space $\eta$-coverage invariance modulo Anchor~A1 Definition~B.1 potential shaping, embed Theorem~\ref{thm:main1}'s three-outcome paradox as a one-state four-action MDP breaking~\cite{collina2026} Corollary~7 unanimity safety with strictly positive post-transfer reviewer gains across all $M > 2, \eta \in (2/M, 1]$, and verify five concrete exact rational witnesses $\mathrm{NV1}$--$\mathrm{NV5}$.
+\end{enumerate}
+
+\subsection{Proof overview and worked example}\label{subsec:overview}
+
+Figure~\ref{fig:model-map} summarizes how the three free parameters $(\eta, p, w)$ connect the canonical anchor boundaries to Theorems~\ref{thm:main1}--\ref{thm:main4} while delineating the two explicit scope boundaries preserved as Open Boundaries~1 and~2 in Section~\ref{sec:formal}. Table~\ref{tab:notation} fixes notation aligned one-to-one with the proof-free specification \id{CollusionAuth/Statement.lean} and \id{REVIEW\_GUIDE.md}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  >=Latex,
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, inner sep=4pt},
+  anchorbox/.style={box, fill=black!5, minimum width=4.05cm, minimum height=1.22cm},
+  thmbox/.style={box, fill=white, minimum width=3.30cm, minimum height=1.42cm},
+  edge/.style={->, thick}
+]
+  % Top row: Canonical anchors
+  \node[anchorbox] (A1) at (-4.65, 3.05) {\textbf{Anchor A1}~\cite{collina2026}\\$\eta = 0,\; p = 0,\; \NE$\\Conical cover \& MDP};
+  \node[anchorbox] (A2) at (0.0, 3.05) {\textbf{Anchor A2}~\cite{lin2026}\\$\eta = 1$, terminal leak\\Covering LP \& context binding};
+  \node[anchorbox] (A3) at (4.65, 3.05) {\textbf{Anchor A3}~\cite{sandomirskiy2026}\\Abstract normal form\\$\CCE$ / $\IRCP$ uniqueness};
+
+  % Middle hub
+  \node[box, fill=black!10, minimum width=11.8cm, minimum height=1.02cm] (HUB) at (0.0, 1.18)
+    {\textbf{Unified Three-Parameter Framework $(\eta, p, w)$} \;(\id{FoundationSpec\_Prop})\\[2pt]
+    side-transfer efficiency $\eta \in [0, 1]$ \;$\cdot$\; audit probability $p \in [0, 1]$ \;$\cdot$\; reuse window $w \ge 1$};
+
+  % Bottom row: 4 main theorems
+  \node[thmbox] (T1) at (-5.55, -0.95) {\textbf{Theorem~\ref{thm:main1}}\\$\eta$-cone $\mathrm{IFF}$\\$1/\eta$ law \& $2/M$ paradox};
+  \node[thmbox] (T2) at (-1.85, -0.95) {\textbf{Theorem~\ref{thm:main2}}\\3-regime $Y^\star(n,k,\eta)$\\$S_n$ failure (\cite{lin2026} OP4)};
+  \node[thmbox] (T3) at (1.85, -0.95) {\textbf{Theorem~\ref{thm:main3}}\\$\CCE$ jump, $\IRCP$ floor\\$\frac{n}{n-k}\times$ scapegoat};
+  \node[thmbox] (T4) at (5.55, -0.95) {\textbf{Theorem~\ref{thm:main4}}\\4-step Bellman (\cite{lin2026} \S7)\\MDP lifting \& Cor.~7};
+
+  % Open frontier bar
+  \node[box, dashed, minimum width=14.2cm, minimum height=0.82cm] (OB) at (0.0, -2.65)
+    {\textbf{Preserved Scope Frontier:}\\[1pt]
+    (OB1) asymmetric weighted heterogeneous-$x_i$ $Y^\star$ \;$\cdot$\; (OB2) unified $(\eta, \IRCP)$ transfer-mediator cartels};
+
+  \draw[edge] (A1.south) -- (A1.south |- HUB.north);
+  \draw[edge] (A2.south) -- (HUB.north);
+  \draw[edge] (A3.south) -- (A3.south |- HUB.north);
+
+  \draw[edge] ([xshift=-3.6cm]HUB.south) -- (T1.north);
+  \draw[edge] ([xshift=-1.2cm]HUB.south) -- (T2.north);
+  \draw[edge] ([xshift=1.2cm]HUB.south) -- (T3.north);
+  \draw[edge] ([xshift=3.6cm]HUB.south) -- (T4.north);
+
+  \draw[->, dashed] (T2.south) -- (T2.south |- OB.north);
+  \draw[->, dashed] (T3.south) -- (T3.south |- OB.north);
+\end{tikzpicture}
+\caption{Architecture of the unified three-parameter framework $(\eta, p, w)$ connecting Anchors~A1--A3 to Theorems~\ref{thm:main1}--\ref{thm:main4}, together with the two primary open scope boundaries (OB1 and OB2).}
+\label{fig:model-map}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{6.5cm}@{}}
+\toprule
+Symbol & Lean identifier (\id{Statement.lean}) & Meaning and domain \\
+\midrule
+$\eta \in [0, 1]$, $\Phi_\eta(W, x)$ & \id{HasEtaTransfer}, \id{phiEta} & Side-transfer efficiency; concave potential $\sum_{i \in W} \min(\eta x_i, x_i)$ \\
+$\cD, \cC, \cR_\varepsilon^-(\cD)$ & \id{InDevPolytope}, \id{InDevCone}, \id{InApproxPolar} & Deviation polytope/cone and $\varepsilon$-approximate negative polar \\
+$\cW, \cM(\cW), \cB(\cW), V(\cW)$ & \id{IsProperMonotoneRule}, \id{vetoSet} & Proper monotone rule, minimal winning, blocking, and veto sets \\
+$f_{n,k,\eta}(r)$, $Y^\star(n,k,\eta)$ & \id{fCore}, \id{yStar}, \id{rCoreProfile} & Core objective, min normalized total stake, and $r$-core hostage profile \\
+$U_i^{\mathrm{I}}, U_i^{\mathrm{II}}$, $\tau_i = p s_i$ & \id{payoffVarI}, \id{payoffVarII} & Execution-triggered and unconditional auditable approval voting games \\
+$\NE, \CE, \CCE, \IRCP$ & \id{IsPureNE}, \id{IsCE}, \id{IsCCE}, \id{IsIRCP} & Equilibrium hierarchy; division-free cartel LP \id{CartelFeasible} \\
+$A(w,\delta), B(w,p,\delta)$ & \id{geomSumA}, \id{geomSumB}, \id{fAct}--\id{fNoRev} & Finite geometric sums and five dynamic accountability thresholds \\
+$(\cS, A, \mathsf{P}, \delta)$, $\cT h$ & \id{FiniteMDP}, \id{discountedReturn}, \id{potentialShaping} & Finite discounted MDP, history-adaptive return, and shaping term \\
+\bottomrule
+\end{tabular}
+\caption{Compact notation aligned with \id{CollusionAuth/Statement.lean} and \id{REVIEW\_GUIDE.md}.}
+\label{tab:notation}
+\end{table}
+
+\paragraph{Proof architecture.}
+Four technical ideas drive the proofs without invoking topology, compactness, or measure theory:
+(i) \emph{Pure algebraic Fourier--Motzkin elimination} discharges unconstrained, nonnegative, homogenized bounded-implication, and conical Strong Farkas duality (Section~\ref{sec:foundation}), handling both feasible and infeasible primal systems uniformly in Theorem~\ref{thm:main1} and constructively attaining the minimum cartel multiplier $\Lambda_{\IRCP}^\star$ in Theorem~\ref{thm:main3};
+(ii) \emph{Combinatorial order-statistics and affine-endpoint bounding} avoid sorting machinery in Theorem~\ref{thm:main2}: partitioning reviewers at $y_i \ge 1$ versus $y_i < 1$ and selecting a maximum-sum $k$-subset yields a linear lower bound in the sub-unit deficit $D \in [0, m - r]$ whose minimum over both signs of $\eta(1 + k/r) - 1$ occurs at endpoints $D \in \{0, m - r\}$;
+(iii) \emph{Explicit enforcement weights and minimal-winning projection} drive Theorem~\ref{thm:main3}: weighting non-positive-gain reviewers by $W_{\mathrm{big}} = (1 + S_{\mathrm{pos}})/\tau_{\min}$ certifies strategic enforcement for every $\tau_i > 0$, while projecting each winning vote profile onto a minimal winning subset reduces arbitrary $\IRCP$s to the division-free LP \id{CartelFeasible};
+(iv) \emph{Bellman contraction and finite-horizon performance-difference telescoping} establish the strict four-step dynamic chain (Theorem~\ref{thm:main4}(a)) and lift statewise all-winning $\eta$-covers across history-adaptive policies in discounted MDPs (Theorem~\ref{thm:main4}(b)).
+
+\begin{example}[Worked concrete regimes: strict interior staking and rotating scapegoats]\label{ex:worked}
+Two concrete rational instances illustrate the phase transitions (Figure~\ref{fig:staking-regimes}):
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \emph{Strict interior $r$-core and $S_4$ symmetrization failure ($n = 4, k = 1, m = 3$, witness $\mathrm{NV2}$).}
+  For the $3$-of-$4$ committee, the regime seams lie at $\eta_1 = \frac{2}{1\cdot 3 + 2} = \frac{2}{5}$ and $\eta_2 = \frac{3 - 1}{4 - 1} = \frac{2}{3}$. At $\eta = \frac{1}{2} \in (\frac{2}{5}, \frac{2}{3})$, uniform staking ($r = 3$) and minimal-blocking hostages ($r = 1$) both cost $f_{4,1,1/2}(3) = f_{4,1,1/2}(1) = 4$, whereas the strict interior partial core $r^\star = 2$ (staking $k + r^\star = 3$ reviewers at $y_i = 1 + \frac{\frac{1}{2}\cdot 1 + \delta}{2} = \frac{5}{4} + \frac{\delta}{2}$ and leaving one reviewer at $0$) attains $Y^\star(4, 1, \frac{1}{2}) = f_{4,1,1/2}(2) = \frac{15}{4} < 4$. Setting $\delta = \frac{1}{12}$ gives $y = (\frac{31}{24}, \frac{31}{24}, \frac{31}{24}, 0)$ with $\sum y_i = \frac{31}{8} < 4$: every permutation $\pi \cdot y$ strictly deters every coalition of size $\ge 3$, yet the $S_4$-average $\bar{y}_i = \frac{31}{32} < 1$ yields $\Phi_{1/2}(W, \mathbf{1} - \bar{y}) = \frac{|W|}{64} > 0$ on every winning $W$, destroying deterrence completely.
+  \item \emph{Rotating-scapegoat separation ($n = 3, k = 1, m = 2, x_i = +2$, witness $\mathrm{NV3}$).}
+  On the $2$-of-$3$ committee under Variant~II voting, $\tau = 2$ admits a pure Nash equilibrium executing the proposal with probability $1$ (any two reviewers approve), while $\tau = \frac{5}{2} > 2$ uniquely enforces rejection under $\CCE$ (\cite{sandomirskiy2026} Theorem~4.1). Yet a punishing mediator rotating uniformly over the three pairs $\{0, 1\}, \{0, 2\}, \{1, 2\}$ exposes each reviewer to expected audit penalty $\frac{2}{3}\tau = \frac{5}{3} < 2 = x_i$, sustaining execution probability $1$ in $\IRCP$ until $\tau > \frac{3}{2} \cdot 2 = 3$ (e.g.\ $\tau = \frac{31}{10}$ achieves affine enforcement).
+\end{enumerate}
+\end{example}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=9.8cm, y=2.35cm, >=Latex, font=\footnotesize]
+  % Shaded non-convex symmetrization failure zone: eta in [0, 2/3)
+  \fill[black!7] (0, 0) rectangle (0.6667, 2.38);
+
+  % Axes (shifted y -> y - 2, so y=2 at 0, y=4.38 at 2.38)
+  \draw[->] (0, 0) -- (1.07, 0) node[right] {$\eta$};
+  \draw[->] (0, 0) -- (0, 2.52) node[above] {Normalized stake};
+
+  % Horizontal gridlines for y = 3, 15/4, 4
+  \draw[black!18, densely dotted] (0, 1.0) -- (1.0, 1.0);
+  \draw[black!18, densely dotted] (0, 1.75) -- (0.5, 1.75);
+  \draw[black!18, densely dotted] (0, 2.0) -- (1.0, 2.0);
+
+  % Y-axis ticks (value v mapped to v - 2)
+  \foreach \v/\lbl in {0/{2}, 1.0/{3}, 2.0/{4}} {
+    \draw (-0.012, \v) -- (0.012, \v);
+    \node[left] at (-0.015, \v) {$\lbl$};
+  }
+  \draw (-0.012, 1.6) -- (0.012, 1.6);
+  \node[left, yshift=-1.5pt] at (-0.015, 1.6) {$18/5$};
+  \draw (-0.012, 1.75) -- (0.012, 1.75);
+  \node[left, yshift=1.5pt] at (-0.015, 1.75) {$15/4$};
+
+  % X-axis ticks
+  \foreach \x/\lbl in {0/{0}, 0.4/{2/5}, 0.5/{1/2}, 0.6667/{2/3}, 1.0/{1}} {
+    \draw (\x, -0.04) -- (\x, 0.04);
+    \node[below] at (\x, -0.05) {$\lbl$};
+  }
+
+  % Seam verticals
+  \draw[dashed, black!55] (0.4, 0) -- (0.4, 2.36);
+  \draw[dashed, black!55] (0.6667, 0) -- (0.6667, 2.36);
+
+  % Regime labels in clean top header band
+  \node[fill=white, inner sep=1.5pt] at (0.20, 2.27) {Regime 3 ($r^\star = 1$)};
+  \node[fill=white, inner sep=1.5pt] at (0.533, 2.27) {Regime 2 ($r^\star = 2$)};
+  \node[fill=white, inner sep=1.5pt] at (0.835, 2.27) {Regime 1 ($r^\star = 3$)};
+
+  % f(3) = 4 (uniform staking)
+  \draw[black!60, densely dashed, thick] (0, 2.0) -- (1.0, 2.0);
+  \node[fill=white, inner sep=1.5pt, font=\scriptsize, anchor=west] at (0.70, 1.84) {$f(3) = 4$ (uniform)};
+
+  % f(1) = 2 + 4*eta -> y-2 = 4*eta (clipped cleanly below header band)
+  \draw[black!55, dash dot, thick] (0, 0) -- (0.52, 2.08);
+  \node[fill=white, inner sep=1.5pt, font=\scriptsize, anchor=west] at (0.21, 0.68) {$f(1) = 2 + 4\eta$};
+
+  % f(2) = 3 + (3/2)*eta -> y-2 = 1 + 1.5*eta (clipped cleanly below header band)
+  \draw[black!45, dotted, thick] (0, 1.0) -- (0.74, 2.11);
+  \node[fill=white, inner sep=1.5pt, font=\scriptsize, anchor=west] at (0.04, 1.66) {$f(2) = 3 + \frac{3}{2}\eta$};
+
+  % Non-convex zone annotation (strictly inside shaded zone, clear of f(1) and seam)
+  \node[fill=white, draw=black!25, rounded corners=1.5pt, inner sep=2.5pt, align=center, font=\scriptsize] at (0.385, 0.25)
+    {Non-convex zone ($\eta < 2/3$):\\$S_4$-symmetrization destroys deterrence};
+
+  % Y*(4, 1, eta) lower envelope (solid bold)
+  \draw[black, very thick] (0, 0) -- (0.4, 1.6) -- (0.6667, 2.0) -- (1.0, 2.0);
+
+  % Key dots: seams and NV2 witness
+  \fill (0.4, 1.6) circle (2.0pt);
+  \fill (0.6667, 2.0) circle (2.0pt);
+  \fill (0.5, 1.75) circle (2.3pt);
+  \draw[black!45, thin] (0.5, 1.75) -- (0.525, 1.56);
+  \node[fill=white, inner sep=1.5pt, font=\scriptsize, anchor=north] at (0.533, 1.56) {$\mathrm{NV2}: (\frac{1}{2}, \frac{15}{4})$};
+\end{tikzpicture}
+\caption{Exact three-regime optimal staking envelope $Y^\star(4, 1, \eta)$ (solid bold) for the $3$-of-$4$ committee ($n = 4, k = 1, m = 3$), comparing $f(1)$, $f(2)$, and uniform staking $f(3) = 4$. Regimes meet continuously at $\eta_1 = 2/5$ and $\eta_2 = 2/3$; across the shaded half-open interval $\eta \in [0, 2/3)$, $S_4$-symmetrization destroys deterrence on every winning coalition.}
+\label{fig:staking-regimes}
+\end{figure}
+
+\subsection{Related work}\label{subsec:related}
+
+Our results bridge four theoretical literatures while separating classical tools from new theorems.
+
+\paragraph{Coalitional delegation, authorization, and collusion deterrence.}
+Strategic delegation originates in Holmstr\"om~\cite{holmstrom1977} and multi-agent coalitional stability in Aumann~\cite{aumann1959} and Bernheim--Peleg--Whinston~\cite{bernheim1987}. Collina, Goel, Roth, and Sengupta~\cite{collina2026} (Anchor~A1) established conical coverage characterizations and MDP lifting for misaligned authorization panels at $\eta = 0, p = 0$. Lin, Yu, Lai, and Zhang~\cite{lin2026} (Anchor~A2, NeurIPS~2026) developed a context-binding theory of collusion deterrence for monotone access structures building on economic deterrence (Becker~\cite{becker1968}) under frictionless transferable utility ($\eta = 1$) and terminal single leaks, explicitly leaving open imperfect transfers (Section~8 Open Problem~4) and non-terminal persistence (Section~7). Cooperative games with imperfect or lossy transfers have been studied from axiomatic and cooperative perspectives (e.g., Peleg--Sudh\"olter~\cite{peleg2007}); here we characterize exact condition-number conical covers and non-convex staking thresholds on monotone authorization committees. Companion formalizations analyze single-principal audited contracts~\cite{lee2026contracts}, fault-tolerant debate and prover--verifier oversight~\cite{lee2026oversight}, refresh-scheduled chain-of-thought expressivity~\cite{lee2026refresh}, and black-box selective evaluation~\cite{lee2026selective}; none address multi-reviewer $\eta$-transfer cones, non-convex staking, or mediated approval cartels.
+
+\paragraph{Mediated equilibria, coarse correlation, and enforcement games.}
+Correlated equilibria were introduced by Aumann~\cite{aumann1974}, coarse correlated equilibria (no-regret distributions) by Hannan~\cite{hannan1957} and Moulin--Vial~\cite{moulin1978}, communication equilibria by Forges~\cite{forges1986}, and individually rational correlated profiles ($\IRCP$) by Myerson~\cite{myerson1982,myerson1991} (see also~\cite{nisan2007,roughgarden2016}). Sandomirskiy and Wincelberg~\cite{sandomirskiy2026} (Anchor~A3) proved that unique $\IRCP$ and unique pure $\CCE$ correspond to affine and strategic equivalence to enforcement games, respectively, in general normal-form games. Theorem~\ref{thm:main3} specializes this hierarchy to auditable monotone approval voting, deriving closed-form quantitative $\IRCP$ harm ceilings, extortion floors, and the exact $\frac{n}{n-k}\times$ rotating-scapegoat separation.
+
+\paragraph{Linear duality, discounted MDPs, and formal verification.}
+Our algebraic linear-programming core builds on Farkas' Lemma~\cite{farkas1902} and Fourier--Motzkin elimination~\cite{motzkin1936,schrijver1986,ziegler1995}. Our MDP lifting and invariance arguments extend performance-difference telescoping (Kakade--Langford~\cite{kakade2002}; Puterman~\cite{puterman1994}) and potential-based reward shaping (Ng--Harada--Russell~\cite{ng1999}). Every specification and theorem is formally verified in Lean~4~\cite{demoura2021} against Mathlib4~\cite{mathlib2020}, following the proof-free specification isolation pattern so that human review concentrates on a single 982-line file (\id{CollusionAuth/Statement.lean}).
+
+\subsection{Organization}\label{subsec:org}
+
+Section~\ref{sec:foundation} defines the unified $(\eta, p, w)$ model, proves our pure algebraic Fourier--Motzkin Farkas foundation, and recovers Anchors~A1--A3 (\id{FoundationSpec\_Prop}). Section~\ref{sec:main1} proves Theorem~\ref{thm:main1} ($\eta$-transfer equivalence, condition-number conical cover duality, $1/\eta$ amplification, and the $2/M$ non-monotonicity paradox). Section~\ref{sec:main2} proves Theorem~\ref{thm:main2} (exact $Y^\star$, three-regime phase transition, weighted veto separation, and universal $S_n$ symmetrization failure). Section~\ref{sec:main3} proves Theorem~\ref{thm:main3} (mediated equilibrium hierarchy, infinitesimal $\CCE$ jump, maximin collapse, $\IRCP$ cartel ceiling, extortion floor, and rotating-scapegoat multiplier). Section~\ref{sec:main4} proves Theorem~\ref{thm:main4} (non-terminal four-step Bellman chain, discounted MDP $\eta$-lifting, potential-shaping invariance, and Anchor~A1 Corollary~7 breakdown) and Theorem~\ref{thm:nv} ($\mathrm{NV1}$--$\mathrm{NV5}$). Section~\ref{sec:formal} documents the Lean~4.36.0 architecture, honest scope critiques, all five preserved open boundaries, and our AI-assistance disclosure.
+
+\section{Unified Model, Algebraic Farkas Duality, and Anchor Recovery}\label{sec:foundation}
+
+Throughout, outcome spaces $\Omega$, action sets $A$, state spaces $\cS$, and committee index sets $N = \{0, \dots, n - 1\}$ are arbitrary finite discrete types. For $u, d : \Omega \to \R$, write $\langle u, d \rangle := \sum_{\omega \in \Omega} u(\omega) d(\omega)$.
+
+\begin{definition}[Deviations, authorization rules, and $\eta$-transfers]\label{def:core}
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item Given finitely many action deviations $\{d_a\}_{a \in A} \subset \R^\Omega$, define the \emph{deviation polytope} $\cD := \{\sum_{a \in A} \alpha_a d_a : \alpha \ge 0,\; \sum_{a \in A} \alpha_a \le 1\}$, the \emph{deviation cone} $\cC := \{\sum_{a \in A} \alpha_a d_a : \alpha \ge 0\}$, and for $\varepsilon \in \R$ the \emph{$\varepsilon$-approximate negative polar} $\cR_\varepsilon^-(\cD) := \{v \in \R^\Omega : \forall a \in A,\; \langle v, d_a \rangle \ge -\varepsilon\}$ (\cite{collina2026} Def.~2.2).
+  \item A family $\cW \subseteq 2^N$ is a \emph{monotone authorization rule} if $S \subseteq T \wedge S \in \cW \implies T \in \cW$; it is \emph{proper} if $\varnothing \notin \cW$ and $N \in \cW$; it is \emph{non-dictatorial} if $\{i\} \notin \cW$ for every $i \in N$. Write $\cM(\cW)$ for minimal winning coalitions, $\cB(\cW)$ for blocking sets ($B \cap W \neq \varnothing$ for all $W \in \cW$), and $V(\cW) := \{i \in N : N \setminus \{i\} \notin \cW\}$ for the veto set. The symmetric $k$-tolerant $(n-k)$-of-$n$ threshold rule is $\cW_{n,k} := \{S \subseteq N : |S| \ge n - k\}$.
+  \item For a coalition $W \subseteq N$, net payoff vector $x \in \R^N$, and side-transfer efficiency $\eta \in [0, 1]$, say $x$ is \emph{$\eta$-transfer feasible} on $W$ (written $\mathsf{HasEtaTransfer}(W, x, \eta)$) if there exists a matrix $T : N \times N \to \R_{\ge 0}$ with $T_{ii} = 0$ such that
+  \[
+    x_i - \sum_{j \in W} T_{ij} + \eta \sum_{j \in W} T_{ji} \;\ge\; 0 \qquad \forall i \in W.
+  \]
+  Define the concave piecewise-linear potential $\Phi_\eta(W, x) := \sum_{i \in W} \min(\eta x_i, x_i)$.
+  \item Given principal utility $u_P$, reviewer utilities $u_i$, tolerance $\varepsilon \ge 0$, efficiency $\eta \in [0, 1]$, audit probability $p \ge 0$, and stakes $s \in \R_{\ge 0}^N$, a coalition $W$ is \emph{$(\varepsilon, \eta, p, s)$-collusion-sound on $\cD$} (\id{EtaCollusionSound}) if every $d \in \cD$ satisfying $\mathsf{HasEtaTransfer}(W, (\langle u_i, d \rangle - p s_i)_{i \in N}, \eta)$ obeys $\langle u_P, d \rangle \ge -\varepsilon$. It admits a \emph{condition-number conical cover} (\id{HasEtaCover}) if there exist $\Lambda \ge 0$ and $\lambda : N \to \R$ with $\eta \Lambda \le \lambda_i \le \Lambda$ for all $i \in W$ such that $u_P - \sum_{i \in W} \lambda_i u_i \in \cR_{\varepsilon + p \sum_{i \in W} \lambda_i s_i}^-(\cD)$.
+\end{enumerate}
+\end{definition}
+
+Before proving our new results, we isolate the classical linear-duality engine (Farkas~\cite{farkas1902}, Motzkin~\cite{motzkin1936}) and exact boundary recoveries of Anchors~A1--A3 (none claimed as novel).
+
+\begin{theorem}[Algebraic Fourier--Motzkin Farkas duality and Anchor~A1--A3 recovery; \id{AlgebraicFarkas.lean} and \id{FoundationSpec\_Prop}]\label{thm:foundation}
+The following classical duality identities and conservative anchor recoveries hold over arbitrary finite domains without topological or compactness hypotheses:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item[(F1)] \emph{Unconstrained and nonnegative Strong Farkas \& constructive minimum attainment.} For every $A \in \R^{m \times n}$ and $b \in \R^m$ (\id{FoundationSpec\_Prop}):
+  \begin{align*}
+    (\neg \exists x \in \R^n,\; A x \le b) &\iff (\exists y \in \R_{\ge 0}^m,\; A^\top y = 0 \wedge b^\top y < 0), \\
+    (\neg \exists x \in \R_{\ge 0}^n,\; A x \le b) &\iff (\exists y \in \R_{\ge 0}^m,\; A^\top y \ge 0 \wedge b^\top y < 0).
+  \end{align*}
+  Moreover, in \id{AlgebraicFarkas.lean}, if $A \in \R^{m \times n}, b \in \R^m, c \in \R^n, \varepsilon \in \R$ satisfy the recession condition ($\forall x \ge 0, A x \le 0 \implies c^\top x \ge 0$), then $(\forall x \ge 0, A x \le b \implies c^\top x \ge -\varepsilon)$ holds if and only if $\exists y \ge 0$ with $A^\top y + c \ge 0$ and $b^\top y \le \varepsilon$ (\id{bounded\_nonneg\_implication\_iff}). Finally, any feasible linear system $A_0 t + A_1 x \le b$ bounded below by $t \ge L$ attains its exact minimum $t^\star$ (\id{linear\_sys\_min\_attained}, \id{AlgebraicFarkas.lean}).
+  \item[(F2)] \emph{Anchor~A1 recovery ($\eta = 0, p = 0$; \cite{collina2026} Theorems~1 and~5).} For nonempty $W$ and $\varepsilon \ge 0$, $(\varepsilon, 0, 0, s)$-collusion-soundness holds iff $\exists \lambda : W \to \R_{\ge 0}$ with $u_P - \sum_{i \in W} \lambda_i u_i \in \cR_\varepsilon^-(\cD)$.
+  \item[(F3)] \emph{Anchor~A2 recovery ($\eta = 1$; \cite{lin2026} Theorems~4.1, 4.5, Corollaries~4.8, 4.9, B.1).} At $\eta = 1$, $\neg\mathsf{HasEtaTransfer}(W, x - p s, 1) \iff \sum_{i \in W} x_i < p \sum_{i \in W} s_i$; at $\delta = 1$, $\Fpv(w, v, p, 1) = w \Fact(v, p)$; for $n \ge 2, k \le n - 1$, $Y^\star(n, k, 1) = n$; and for $w \ge 1, v > 0, p \in (0, 1], \delta \in (0, 1)$, $v A(w, \delta) \le p F B(w, p, \delta) \iff \Fpass(w, v, p, \delta) \le F$.
+  \item[(F4)] \emph{Anchor~A3 recovery (\cite{sandomirskiy2026} Section~2, Lemmas~3.1 and~4.1).} On every finite binary voting game $U : \{0, 1\}^n \to \R^n$, $\mathrm{PureNE} \subseteq \MNE \subseteq \CE \subseteq \CCE \subseteq \IRCP$; affine enforcement (\id{HasAffineEnforcement}) at $a^\star$ forces unique $\IRCP = \{\delta_{a^\star}\}$; and strategic enforcement (\id{HasStrategicEnforcement}) at $a^\star$ forces unique $\CCE = \{\delta_{a^\star}\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(F1)} Weak Farkas holds by multiplying $A x \le b$ on the left by $y \ge 0$ to obtain $0 = (y^\top A) x \le y^\top b < 0$, a contradiction. For the strong direction, induct on $n$. At $n = 0$, infeasibility means some $b_{i_0} < 0$, so $y = e_{i_0}$ certifies refutation. For $n + 1 \to n$, eliminate $x_0$ via Fourier--Motzkin: partition rows into $I_0 = \{i : A_{i0} = 0\}$, $I_+ = \{i : A_{i0} > 0\}$, and $I_- = \{k : A_{k0} < 0\}$, forming the projected system on $x' \in \R^n$ with rows $i \in I_0$ unchanged and pair rows $(-A_{k0}) A_{i, 1..n} + A_{i0} A_{k, 1..n} \le (-A_{k0}) b_i + A_{i0} b_k$ for $(i, k) \in I_+ \times I_-$. Any solution $x'$ to the projected system yields residuals $r_i := b_i - \sum_{j \ge 1} A_{ij} x'_j$ satisfying $r_i \ge 0$ ($i \in I_0$) and $r_k / A_{k0} \le r_i / A_{i0}$ ($i \in I_+, k \in I_-$), so setting $x_0 := \max_{k \in I_-} r_k / A_{k0}$ when $I_- \neq \varnothing$, $x_0 := \min_{i \in I_+} r_i / A_{i0}$ when $I_- = \varnothing \neq I_+$, and $x_0 := 0$ when $I_- = I_+ = \varnothing$ solves $A x \le b$. Hence the projected system is infeasible; applying the induction hypothesis yields multipliers on $I_0 \sqcup (I_+ \times I_-)$ whose nonnegative pullback to $\{1, \dots, m\}$ zeroes column $0$ identically and preserves $y^\top b < 0$. The nonnegative form follows by appending $-I_n x \le 0$ and discarding the appended dual multipliers.
+
+For the homogenized bounded-implication lemma, weak duality is immediate by summing $y^\top (A x) \le y^\top b \le \varepsilon$ with $(A^\top y + c)^\top x \ge 0$. Conversely, form the $(m+1) \times (n+1)$ homogeneous system on $z = (t, x') \in \R_{\ge 0}^{n+1}$ given by $\varepsilon t + c^\top x' \le -1$ and $-b_i t + (A x')_i \le 0$. This system is infeasible: if $t = 0$, the recession hypothesis gives $c^\top x' \ge 0$, contradicting $c^\top x' \le -1$; if $t > 0$, dividing by $t$ yields $x = x'/t \ge 0$ with $A x \le b$ and $c^\top x \le -\varepsilon - 1/t < -\varepsilon$, contradicting the hypothesis. Applying nonnegative Strong Farkas yields $Y = (z_0, y') \ge 0$ with $-z_0 = Y^\top b_{\mathrm{hom}} < 0$ (hence $z_0 > 0$); dividing by $z_0$ gives $y = y'/z_0 \ge 0$ satisfying $A^\top y + c \ge 0$ and $b^\top y \le \varepsilon$.
+
+For constructive minimum attainment (\id{linear\_sys\_min\_attained}), iterated Fourier--Motzkin projection eliminates all $k$ variables $x$ while preserving exact existential equivalence, reducing $\{t : \exists x,\; A_0 t + A_1 x \le b\}$ to a finite 1-variable system $\{t : \forall r \le m_1,\; c_r t \le d_r\}$. Since $t_0$ is feasible and every feasible $t$ satisfies $t \ge L$, the negative-coefficient index set $I_- = \{r : c_r < 0\}$ must be nonempty (else $t_{\mathrm{bad}} = \min(t_0, L - 1)$ would remain feasible). Setting $t^\star := \max_{r \in I_-} d_r / c_r$ achieves $t^\star \le t$ for all feasible $t$ (hence $t^\star \le t_0$) and satisfies every $c_r t^\star \le d_r$ directly for $c_r < 0$, $c_r = 0$, and $c_r > 0$ (via $t^\star \le t_0$). Back-substitution recovers $x^\star$.
+
+\emph{(F2)} At $\eta = 0$, $\mathsf{HasEtaTransfer}(W, x, 0) \iff \forall i \in W, x_i \ge 0$ (as $T_{ij} \ge 0$ forces $x_i \ge \sum_j T_{ij} \ge 0$; conversely $T \equiv 0$ works). Setting $p = 0$ and applying the homogenized bounded-implication lemma to $\alpha \in \R_{\ge 0}^A$ subject to $\sum_a \alpha_a \le 1$ and $-\sum_a \alpha_a \langle u_i, d_a \rangle \le 0$ ($i \in W$)—whose recession cone $\sum_a \alpha_a \le 0, \alpha \ge 0$ forces $\alpha = 0$—yields dual multipliers $\tau_0 \ge 0$ and $\lambda_i \ge 0$ with $\tau_0 \le \varepsilon$ and $\langle u_P - \sum_{i \in W} \lambda_i u_i, d_a \rangle \ge -\tau_0 \ge -\varepsilon$.
+
+\emph{(F3)} At $\eta = 1$, $\Phi_1(W, x - p s) = \sum_{i \in W} (x_i - p s_i)$ (see Theorem~\ref{thm:main1}(a)); at $\delta = 1$, $A(w, 1) = w$; for $Y^\star(n, k, 1)$, $f_{n,k,1}(r) = \frac{km}{r} + n - k$ is decreasing in $r \le m$ with minimum $f_{n,k,1}(m) = n$; and $B(w, p, \delta) = \sum_{j=0}^{w-1} (\delta(1-p))^j \ge 1 > 0$ makes the equivalence for $\Fpass$ immediate.
+
+\emph{(F4)} Point masses $\delta_a$ are product distributions giving $\mathrm{PureNE} \subseteq \MNE$. For $\MNE \subseteq \CE$ on $\{0, 1\}^n$, under a product distribution $\mu = \prod_j q_j$ and any recommendation $b_{\mathrm{rec}} \in \{\mathrm{false}, \mathrm{true}\}$, deviating to $b' \in \{\mathrm{false}, \mathrm{true}\}$ shifts payoff on the event $a_i = b_{\mathrm{rec}}$ by $q_i(b_{\mathrm{rec}})\,\E_{a_{-i}}[U_i(b', a_{-i}) - U_i(b_{\mathrm{rec}}, a_{-i})] \le 0$ via unilateral best-response optimality of $\MNE$; summing these conditional deviation inequalities over $b_{\mathrm{rec}} \in \{\mathrm{false}, \mathrm{true}\}$ yields $\CE \subseteq \CCE$, and $\CCE \subseteq \IRCP$ follows by averaging the $\CCE$ inequality against any mixed guarantee $\sigma_i \in \Delta(\{0, 1\})$: $v \le \sum_a \mu(a) \sum_b \sigma_i(b) U_i(b, a_{-i}) = \sum_b \sigma_i(b) \sum_a \mu(a) U_i(b, a_{-i}) \le \E_\mu[U_i]$. For affine enforcement ($U_i(a^\star)$ pure-guaranteed and $\sum_i w_i U_i(a) < \sum_i w_i U_i(a^\star)$ for $a \neq a^\star$ with $w_i > 0$), any $\mu \in \IRCP$ satisfies $\sum_i w_i U_i(a^\star) \le \sum_i w_i \E_\mu[U_i] = \sum_a \mu(a) \sum_i w_i U_i(a)$, forcing $\mu(a) = 0$ for all $a \neq a^\star$, so $\mu = \delta_{a^\star}$. For strategic enforcement ($\sum_i w_i (U_i(a) - U_i(a_i^\star, a_{-i})) < 0$ for $a \neq a^\star$), any $\mu \in \CCE$ obeys $0 \le \sum_i w_i \E_\mu[U_i(a) - U_i(a_i^\star, a_{-i})] = \sum_a \mu(a) \sum_i w_i(U_i(a) - U_i(a_i^\star, a_{-i}))$, again forcing $\mu = \delta_{a^\star}$.
+\end{proof}
+
+\section{Imperfect-Transfer Cones and the Non-Monotonicity Paradox}\label{sec:main1}
+
+\begin{theorem}[Main Theorem 1; \id{MainTheorem1\_Prop}]\label{thm:main1}
+Let $\eta \in [0, 1]$.
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item[(1a)] \emph{Bilateral transfer-matrix equivalence.} For every finite coalition $W \subseteq N$ and $x : N \to \R$,
+  \[
+    \mathsf{HasEtaTransfer}(W, x, \eta)
+    \;\Longleftrightarrow\;
+    \Phi_\eta(W, x) \ge 0
+    \;\Longleftrightarrow\;
+    \forall \theta \in \{\eta, 1\}^W,\quad \sum_{i \in W} \theta_i x_i \ge 0.
+  \]
+  \item[(1b)] \emph{Condition-number conical cover $\mathrm{IFF}$, endogenous stake duality, and $1/\eta$ slashing amplification.}
+  \begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt]
+    \item For every finite $\Omega, A$, nonempty $W \subseteq N$, $\varepsilon \ge 0$, $p \ge 0$, and $s : W \to \R_{\ge 0}$,
+    \[
+      \id{EtaCollusionSound}(D, u_P, u, W, \varepsilon, \eta, p, s)
+      \;\Longleftrightarrow\;
+      \id{HasEtaCover}(D, u_P, u, W, \varepsilon, \eta, p, s).
+    \]
+    \item At $\varepsilon = 0, \eta = 1$, collusion-soundness holds iff $\sum_{i \in W} \langle u_i, d \rangle < p \sum_{i \in W} s_i$ for every harmful $d \in \cD$ ($\langle u_P, d \rangle < 0$), yielding~\cite{lin2026} Corollary~4.9's endogenous covering inequality as an exact one-way corollary.
+    \item For every $\eta \in (0, 1)$ and $g_1, g_2 > 0$ with $g_2 < \eta g_1$, setting $\tau_2^\star := \eta g_1 - g_2$ and $\tau_1^\star := g_1 - g_2 / \eta$ yields $0 < \tau_2^\star < \tau_1^\star$, $\eta \tau_1^\star = \tau_2^\star$, and for all $t \ge 0$:
+    \[
+      \Phi_\eta(\{0, 1\}, (g_1, -g_2 - t)) < 0 \iff t > \tau_2^\star,
+      \qquad
+      \Phi_\eta(\{0, 1\}, (g_1 - t, -g_2)) < 0 \iff t > \tau_1^\star.
+    \]
+  \end{enumerate}
+  \item[(1c)] \emph{Universal three-outcome lottery non-monotonicity paradox.} On $\Omega = \{0, 1, 2\}$ with baseline lottery $\mu_0 = (\frac{1}{3}, \frac{1}{3}, \frac{1}{3})$, pure action deviations $d_a = e_a - \mu_0$ ($a \in \{0, 1, 2\}$), $u_P = (1, 0, 0)$, $u_1 = (1, 1, -1)$, $u_2 = (1, -1, 1)$, and $u_3(M) = (-M, 0, 0)$ ($M > 0$): the deviation $d_{\mathrm{dev}} := \frac{1}{2} d_1 + \frac{1}{2} d_2 = (-\frac{1}{3}, \frac{1}{6}, \frac{1}{6})$ belongs to $\cD$ with $\langle u_P, d_{\mathrm{dev}} \rangle = -\frac{1}{3}$ and $\Phi_\eta(\{1, 2, 3\}, (\langle u_i, d_{\mathrm{dev}} \rangle)) = \frac{\eta M - 2}{3}$; the two-reviewer panel $\{1, 2\}$ is $(0, \eta, 0, 0)$-collusion-sound for \emph{all} $\eta \in [0, 1]$; yet the three-reviewer unanimous panel $\{1, 2, 3\}$ is $(0, \eta, 0, 0)$-collusion-sound \emph{if and only if} $\eta M < 2$.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Proof idea.}
+The transfer-matrix conservation identity $\sum_{i \in W} \lambda_i(x_i - \sum_j T_{ij} + \eta \sum_j T_{ji}) = \sum_i \lambda_i x_i - \sum_{i,j}(\lambda_i - \eta \lambda_j) T_{ij}$ reveals that the dual cone of bilateral $\eta$-transfers is precisely the condition-number box $\eta \Lambda \le \lambda_i \le \Lambda$. Pairing this observation with Theorem~\ref{thm:foundation}(F1) yields the exact dual cover in (1b). For (1c), $u_P = \frac{1}{2}(u_1 + u_2)$ protects $\{1, 2\}$ at every $\eta$, whereas adding $u_3 = (-M, 0, 0)$ forces $\lambda_3 \ge \eta \Lambda$, shifting the balance to $(2 - \eta M) a = 1$ which stays positive iff $\eta M < 2$.
+
+\begin{proof}
+\emph{(1a)} First observe the reusable weighted-sum lemma (\id{hasEtaTransfer\_\allowbreak weighted\_\allowbreak sum\_\allowbreak nonneg}): for any $\Lambda \ge 0$ and $\lambda : W \to [\eta \Lambda, \Lambda]$, if $T \ge 0$ witnesses $\mathsf{HasEtaTransfer}(W, x, \eta)$, then $\lambda_i \ge \eta \Lambda \ge 0$ and $\lambda_i - \eta \lambda_j \ge \eta \Lambda - \eta \Lambda = 0$ for all $i, j \in W$, whence
+\[
+  0 \;\le\; \sum_{i \in W} \lambda_i \!\left(x_i - \sum_{j \in W} T_{ij} + \eta \sum_{j \in W} T_{ji}\right)
+  \;=\; \sum_{i \in W} \lambda_i x_i - \sum_{i,j \in W} (\lambda_i - \eta \lambda_j) T_{ij}
+  \;\le\; \sum_{i \in W} \lambda_i x_i.
+\]
+For the corner equivalence, since $\min(\eta x_i, x_i) \le \theta_i x_i$ for every $\theta_i \in \{\eta, 1\}$, $\Phi_\eta(W, x) \ge 0$ implies $\sum_{i \in W} \theta_i x_i \ge 0$; conversely, choosing $\theta_i^\star = \eta$ if $x_i \ge 0$ and $1$ if $x_i < 0$ satisfies $\min(\eta x_i, x_i) = \theta_i^\star x_i$ (using $\eta \le 1$), so $\Phi_\eta(W, x) = \sum_{i \in W} \theta_i^\star x_i \ge 0$.
+In particular, $\mathsf{HasEtaTransfer}(W, x, \eta)$ implies $\sum_{i \in W} \theta_i x_i \ge 0$ for all $\theta \in \{\eta, 1\}^W$ (setting $\Lambda = 1$), hence $\Phi_\eta(W, x) \ge 0$.
+For the converse, partition $W_+ = \{i \in W : x_i > 0\}$ and $W_- = \{j \in W : x_j < 0\}$, with sums $S_+ = \sum_{i \in W_+} x_i$ and $S_- = \sum_{j \in W_-} (-x_j)$, so $\Phi_\eta(W, x) = \eta S_+ - S_-$. If $W_- = \varnothing$, then $x_i \ge 0$ for all $i \in W$ and $T \equiv 0$ suffices. If $W_- \neq \varnothing$, then $0 < S_- \le \eta S_+$, forcing both $\eta > 0$ and $S_+ > 0$. Define $T_{ij} := \frac{x_i}{S_+} \frac{-x_j}{\eta}$ for $i \in W_+, j \in W_-$ and $0$ otherwise. Then $T \ge 0$, $T_{ii} = 0$ (as $W_+ \cap W_- = \varnothing$), each $j \in W_-$ has zero outflow and inflow $\eta \sum_{i \in W_+} T_{ij} = -x_j$ (net $0$), each $x_i = 0$ nets $0$, and each $i \in W_+$ has zero inflow and outflow $\frac{x_i}{S_+} \frac{S_-}{\eta} \le x_i$ (net $\ge 0$).
+
+\emph{(1b-i)} Assume $\id{HasEtaCover}$ with $\Lambda \ge 0$ and $\lambda : W \to [\eta \Lambda, \Lambda]$. For any $d = \sum_{a \in A} \alpha_a d_a \in \cD$ ($\alpha \ge 0, \sum_a \alpha_a \le 1$) and $\mathsf{HasEtaTransfer}(W, (\langle u_i, d \rangle - p s_i), \eta)$, the weighted-sum lemma yields $\sum_{i \in W} \lambda_i (\langle u_i, d \rangle - p s_i) \ge 0$, while convexity of the polar gives
+\begin{align*}
+  \langle u_P, d \rangle - \sum_{i \in W} \lambda_i \langle u_i, d \rangle
+  &\;=\; \sum_{a \in A} \alpha_a \Bigl\langle u_P - \sum_{i \in W} \lambda_i u_i,\; d_a \Bigr\rangle \\
+  &\;\ge\; -\Bigl(\sum_{a \in A} \alpha_a\Bigr)\!\Bigl(\varepsilon + p \sum_{i \in W} \lambda_i s_i\Bigr)
+  \;\ge\; -\varepsilon - p \sum_{i \in W} \lambda_i s_i,
+\end{align*}
+since $\varepsilon + p \sum_{i \in W} \lambda_i s_i \ge 0$. Adding the two inequalities gives $\langle u_P, d \rangle \ge -\varepsilon$.
+
+Conversely, suppose $\id{EtaCollusionSound}$ holds. Encode primal variables $z = (\alpha, T_{\mathrm{raw}}) \in \R_{\ge 0}^{|A| + |W|^2}$ subject to $|W| + 1$ inequalities $M z \le b$: row $0$ is $\sum_{a \in A} \alpha_a \le 1$, and row $i \in W$ is
+\[
+  -\sum_{a \in A} \langle u_i, d_a \rangle \alpha_a + \sum_{j \in W} T_{\mathrm{raw}, ij} - \eta \sum_{j \in W} T_{\mathrm{raw}, ji} \;\le\; -p s_i.
+\]
+Here diagonal entries $T_{\mathrm{raw}, ii} \ge 0$ only tighten row $i$ by $(1 - \eta) T_{\mathrm{raw}, ii} \ge 0$: zeroing the diagonal preserves feasibility and yields a valid zero-diagonal transfer matrix $T$ for $d = \sum_a \alpha_a d_a \in \cD$, so $\id{EtaCollusionSound}$ implies $\sum_a \alpha_a \langle u_P, d_a \rangle \ge -\varepsilon$. The recession condition $M z \le 0, z \ge 0$ forces $\sum_a \alpha_a \le 0$, hence $\alpha = 0$ and objective $0 \ge 0$. Applying Theorem~\ref{thm:foundation}(F1) (\id{bounded\_nonneg\_implication\_iff}) yields dual multipliers $\tau_0 \ge 0$ (row $0$) and $\lambda_i \ge 0$ ($i \in W$) satisfying:
+(i) for every $a \in A$, $\tau_0 - \sum_{i \in W} \lambda_i \langle u_i, d_a \rangle + \langle u_P, d_a \rangle \ge 0$;
+(ii) for every $(i, j) \in W \times W$, $\lambda_i - \eta \lambda_j \ge 0$;
+(iii) $\tau_0 - p \sum_{i \in W} \lambda_i s_i \le \varepsilon$.
+Since $W \neq \varnothing$, set $\Lambda := \max_{j \in W} \lambda_j \ge 0$. By (ii), every $i \in W$ satisfies $\eta \Lambda \le \lambda_i \le \Lambda$, and (i) with (iii) yields $\langle u_P - \sum_{i \in W} \lambda_i u_i, d_a \rangle \ge -\tau_0 \ge -(\varepsilon + p \sum_{i \in W} \lambda_i s_i)$ for all $a \in A$.
+
+\emph{(1b-ii)} At $\eta = 1$, $\Phi_1(W, (\langle u_i, d \rangle - p s_i)) = \sum_{i \in W} \langle u_i, d \rangle - p \sum_{i \in W} s_i$, so by (1a) collusion-soundness at $\varepsilon = 0$ is equivalent to ruling out any $d \in \cD$ with $\langle u_P, d \rangle < 0$ and $\sum_{i \in W} \langle u_i, d \rangle \ge p \sum_{i \in W} s_i$.
+
+\emph{(1b-iii)} For $t \ge 0$, $\eta \in (0, 1)$, and $g_1, g_2 > 0$ with $g_2 < \eta g_1$, we have $\Phi_\eta(\{0, 1\}, (g_1, -g_2 - t)) = \eta g_1 - g_2 - t = \tau_2^\star - t < 0 \iff t > \tau_2^\star$. For slashing reviewer $0$, if $t \le g_1$ then $\Phi_\eta(\{0, 1\}, (g_1 - t, -g_2)) = \eta(g_1 - t) - g_2 = \eta(\tau_1^\star - t) < 0 \iff t > \tau_1^\star$; if $t > g_1$, then $t > g_1 > \tau_1^\star$ and $\Phi_\eta = (g_1 - t) - g_2 < 0$ automatically.
+
+\emph{(1c)} Directly, $d_{\mathrm{dev}} = \frac{1}{2} d_1 + \frac{1}{2} d_2 = (-\frac{1}{3}, \frac{1}{6}, \frac{1}{6}) \in \cD$, giving $\langle u_P, d_{\mathrm{dev}} \rangle = -\frac{1}{3}$, $\langle u_1, d_{\mathrm{dev}} \rangle = \langle u_2, d_{\mathrm{dev}} \rangle = -\frac{1}{3}$, $\langle u_3(M), d_{\mathrm{dev}} \rangle = \frac{M}{3}$, and $\Phi_\eta(\{1, 2, 3\}, x) = -\frac{1}{3} - \frac{1}{3} + \eta \frac{M}{3} = \frac{\eta M - 2}{3}$. On $\{1, 2\}$, setting $\Lambda = \frac{1}{2}$ and $\lambda_1 = \lambda_2 = \frac{1}{2}$ satisfies $\eta \Lambda \le \frac{1}{2} \le \Lambda$ and $u_P - \frac{1}{2} u_1 - \frac{1}{2} u_2 = 0$ identically, certifying soundness for all $\eta \in [0, 1]$ by (1b-i). On $\{1, 2, 3\}$: if $\eta M \ge 2$, then $\Phi_\eta \ge 0$ at $d_{\mathrm{dev}}$ with $\langle u_P, d_{\mathrm{dev}} \rangle = -\frac{1}{3} < 0$, refuting soundness by (1a); if $\eta M < 2$, setting $a := \frac{1}{2 - \eta M} > 0$, $\Lambda = a$, and $\lambda = (a, a, \eta a)$ satisfies $\eta \Lambda \le \lambda_i \le \Lambda$ and $u_P - a u_1 - a u_2 - \eta a u_3(M) = (1 - a(2 - \eta M), 0, 0) = 0$, certifying soundness by (1b-i).
+\end{proof}
+
+\section{Non-Convex Staking Phase Transitions and Symmetrization Failure}\label{sec:main2}
+
+Fix a proper monotone authorization rule $\cW \subseteq 2^N$, homogeneous per-reviewer harm gain $v > 0$, audit probability $p > 0$, and efficiency $\eta \in [0, 1]$. For normalized stakes $y_i = p s_i / v \ge 0$, say $y$ \emph{strictly deters} coalition $W$ if $\Phi_\eta(W, \mathbf{1} - y) < 0$ (equivalently $\neg \mathsf{HasEtaTransfer}(W, v\mathbf{1} - p s, \eta)$). For $k$-tolerant $(n-k)$-of-$n$ committees ($n \ge 2, 0 \le k \le n - 1, m := n - k$), recall
+\[
+  f_{n,k,\eta}(r) := (1 - \eta) r + \frac{\eta k m}{r} + k + \eta(m - k) \quad (1 \le r \le m),
+  \qquad Y^\star(n, k, \eta) := \min_{1 \le r \le m} f_{n,k,\eta}(r).
+\]
+Define the \emph{$r$-core hostage profile} $y^{(r, \delta)}_i := 1 + \frac{\eta(m - r) + \delta}{r}$ for $i < k + r$ and $0$ for $i \ge k + r$; for any blocking set $B \in \cB(\cW)$ and $M \ge 1$, define $y^{\mathrm{all}}_{B, \delta}(i) := (1 + \eta(n - |B|) + \delta)\mathbf{1}_{i \in B}$ and $y^{\min}_{B, M, \delta}(i) := (1 + \eta(M - 1) + \delta)\mathbf{1}_{i \in B}$. Finally, define the four-reviewer weighted veto rules with weights $(3, 1, 1, 1)$: \id{veto1Of3Rule} (quota $4$, max minimal winning size $M = 2$) and \id{veto2Of3Rule} (quota $5$, $M = 3$).
+
+\begin{theorem}[Main Theorem 2; \id{MainTheorem2\_Prop} — resolving Anchor~A2 Open Problem~4]\label{thm:main2}
+Let $n \ge 2$, $0 \le k \le n - 1$, $m = n - k$, and $\eta \in [0, 1]$.
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item[(2a)] \emph{All-winning equivalence, universal lower bound, AM--GM, and $\delta$-tight realizability.}
+  \begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt]
+    \item Every $y \in \R_{\ge 0}^n$ strictly deters all minimal winning coalitions of $\cW_{n,k}$ iff it strictly deters every winning coalition of $\cW_{n,k}$.
+    \item Every all-winning strictly deterring $y \in \R_{\ge 0}^n$ obeys $\sum_{i=1}^n y_i > Y^\star(n, k, \eta)$ (equivalently $p \sum s_i > v Y^\star(n, k, \eta)$ for unnormalized stakes $s \ge 0$), and
+    \[
+      Y^\star(n, k, \eta) \;\ge\; k + \eta(n - 2k),
+      \qquad
+      \bigl(Y^\star(n, k, \eta) - k - \eta(n - 2k)\bigr)^2 \;\ge\; 4\eta(1 - \eta) k m.
+    \]
+    \item For every $r \in \{1, \dots, m\}$ and $\delta > 0$, $y^{(r, \delta)} \ge 0$ strictly deters every winning coalition of $\cW_{n,k}$ with $r \sum_{i=1}^n y^{(r,\delta)}_i = r f_{n,k,\eta}(r) + (k + r)\delta$.
+  \end{enumerate}
+  \item[(2b)] \emph{Seamless three-regime phase transition and general proper monotone separation.}
+  \begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt]
+    \item \emph{Regime 1:} $Y^\star(n, k, \eta) = n \iff \eta(n - 1) \ge m - 1$.
+    \emph{Regime 3:} $Y^\star(n, k, \eta) = f_{n,k,\eta}(1) \iff k = 0 \vee m = 1 \vee \eta(km + 2) \le 2$.
+    \emph{Regime 2:} If $k \ge 1, m \ge 3$, and $\frac{2}{km+2} < \eta < \frac{m-1}{n-1}$, then $Y^\star(n, k, \eta) < \min(f_{n,k,\eta}(1), f_{n,k,\eta}(m))$ and every optimal core size satisfies $2 \le r^\star \le m - 1$.
+    If $k \le n - 2$, adjacent regimes meet continuously at $\eta_1 = \frac{2}{km+2}$ ($f(1) = f(2)$) and $\eta_2 = \frac{m-1}{n-1}$ ($f(m-1) = f(m) = n$).
+    \item For any proper monotone rule $\cW$, blocking set $B \in \cB(\cW)$, and $\delta > 0$: $y^{\mathrm{all}}_{B,\delta}$ strictly deters all winning coalitions at total stake $|B|(1 + \eta(n - |B|) + \delta)$; if every minimal winning coalition has size $\le M$, $y^{\min}_{B,M,\delta}$ strictly deters all minimal winning coalitions at $|B|(1 + \eta(M - 1) + \delta)$. Whenever $0 < \delta < \eta \le 1$, on both \id{veto1Of3Rule} ($M = 2$) and \id{veto2Of3Rule} ($M = 3$) with $B_0 = \{0\}$, $y^{\min}_{B_0, M, \delta}$ strictly deters all minimal winning coalitions yet fails strictly on the grand coalition $N$ ($\Phi_\eta(N, \mathbf{1} - y^{\min}_{B_0,M,\delta}) > 0$), whereas $y^{\mathrm{all}}_{B_0, \delta}$ deters all winning coalitions.
+  \end{enumerate}
+  \item[(2c)] \emph{Universal non-convexity and $S_n$ symmetrization failure.} Whenever $k \le n - 2$ and $\eta(n - 1) < n - k - 1$, there exist $y, \bar{y} \in \R^n$ with $y \ge 0$ such that every coordinate permutation $\pi \cdot y$ ($\pi \in S_n$) strictly deters every winning coalition of $\cW_{n,k}$, $n!\,\bar{y}_i = \sum_{\pi \in S_n} y_{\pi(i)}$ for all $i$, yet $\bar{y}_i < 1$ for all $i$ and every winning $W \in \cW_{n,k}$ satisfies $\Phi_\eta(W, \mathbf{1} - \bar{y}) \ge 0$ (strictly $> 0$ for $\eta > 0$) and $\mathsf{HasEtaTransfer}(W, \mathbf{1} - \bar{y}, \eta)$.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Proof idea.}
+Any deterring profile on $\cW_{n,k}$ can have at most $m - 1$ reviewers with $y_i < 1$ (otherwise $m$ sub-unit reviewers form an undeterred minimal winning coalition). Splitting the remaining $n - |S_{\mathrm{low}}| = k + r$ reviewers ($r \ge 1$) into a top-$k$ subset $T_{\mathrm{top}}$ and a middle $r$-subset $T_{\mathrm{mid}}$, strict deterrence of $W = T_{\mathrm{mid}} \cup S_{\mathrm{low}}$ forces $E_{\mathrm{mid}} > \eta D$ and order dominance gives $E_{\mathrm{top}} \ge \frac{k}{r} E_{\mathrm{mid}}$, expressing $\sum y_i > n + (\eta(1 + k/r) - 1)D$ as an affine function of $D \in [0, m - r]$ whose minimum lies at $D = 0$ ($f(m) = n$) or $D = m - r$ ($f(r)$). Discrete convexity of $f$ yields all three regimes and the symmetrization collapse.
+
+\begin{proof}
+\emph{(2a-i)} Minimal winning coalitions of $\cW_{n,k}$ are precisely subsets of cardinality $m = n - k$. If $y$ strictly deters all minimal winning coalitions, then $S_{\mathrm{low}} := \{i : y_i < 1\}$ must have $|S_{\mathrm{low}}| < m$: otherwise any $m$-subset $W_0 \subseteq S_{\mathrm{low}}$ has $1 - y_i > 0$ for all $i \in W_0$, yielding $\Phi_\eta(W_0, \mathbf{1} - y) \ge 0$. Now take any winning $W$ ($|W| \ge m$) and let $U = W \cap S_{\mathrm{low}}$. Since $|U| \le |S_{\mathrm{low}}| < m \le |W|$, augment $U$ with $m - |U|$ elements of $W \setminus U$ to obtain a minimal winning $W_0 \subseteq W$. Every $i \in W \setminus W_0$ satisfies $y_i \ge 1$, so $\min(\eta(1 - y_i), 1 - y_i) \le 1 - y_i \le 0$. Thus $\Phi_\eta(W, \mathbf{1} - y) = \Phi_\eta(W_0, \mathbf{1} - y) + \Phi_\eta(W \setminus W_0, \mathbf{1} - y) < 0$.
+
+\emph{(2a-ii)} Let $S_{\mathrm{high}} = \{i : y_i \ge 1\}$ and $S_{\mathrm{low}} = \{i : y_i < 1\}$. By (2a-i), $|S_{\mathrm{low}}| < m$, so $|S_{\mathrm{high}}| = n - |S_{\mathrm{low}}| \ge k + 1$. Set $r := |S_{\mathrm{high}}| - k \in \{1, \dots, m\}$, so $|S_{\mathrm{low}}| = m - r$. Choose a $k$-subset $T_{\mathrm{top}} \subseteq S_{\mathrm{high}}$ maximizing $\sum_{i \in T} y_i$ over all $k$-subsets of $S_{\mathrm{high}}$; by single-element swap optimality, $y_j \ge y_i$ for every $j \in T_{\mathrm{top}}$ and $i \in T_{\mathrm{mid}} := S_{\mathrm{high}} \setminus T_{\mathrm{top}}$ ($|T_{\mathrm{mid}}| = r$). Let $E_{\mathrm{top}} = \sum_{j \in T_{\mathrm{top}}} (y_j - 1)$, $E_{\mathrm{mid}} = \sum_{i \in T_{\mathrm{mid}}} (y_i - 1)$, and $D = \sum_{i \in S_{\mathrm{low}}} (1 - y_i)$. Since $y_i \in [0, 1)$ on $S_{\mathrm{low}}$, we have $0 \le D \le |S_{\mathrm{low}}| = m - r$. Summing $y_j - 1 \ge y_i - 1$ over $(j, i) \in T_{\mathrm{top}} \times T_{\mathrm{mid}}$ gives $r E_{\mathrm{top}} \ge k E_{\mathrm{mid}}$. Meanwhile, $W := T_{\mathrm{mid}} \cup S_{\mathrm{low}}$ has size $r + (m - r) = m$, so strict deterrence gives $0 > \Phi_\eta(W, \mathbf{1} - y) = \eta D - E_{\mathrm{mid}}$, i.e.\ $E_{\mathrm{mid}} > \eta D$. Combining these yields
+\[
+  \sum_{i=1}^n y_i
+  \;=\; n + E_{\mathrm{top}} + E_{\mathrm{mid}} - D
+  \;\ge\; n + \frac{k + r}{r} E_{\mathrm{mid}} - D
+  \;>\; n + \Bigl(\eta \frac{k + r}{r} - 1\Bigr) D.
+\]
+If $\eta \frac{k+r}{r} - 1 \ge 0$, then $D \ge 0$ gives $\sum y_i > n = f_{n,k,\eta}(m) \ge Y^\star(n, k, \eta)$. If $\eta \frac{k+r}{r} - 1 < 0$, then $D \le m - r$ gives
+\[
+  \sum_{i=1}^n y_i \;>\; n + \Bigl(\eta \frac{k + r}{r} - 1\Bigr)(m - r) \;=\; f_{n,k,\eta}(r) \;\ge\; Y^\star(n, k, \eta).
+\]
+The unnormalized bound follows by substituting $y_i = p s_i / v$ (as $\Phi_\eta$ is positively homogeneous). For the AM--GM inequality, choose $r \in \{1, \dots, m\}$ attaining $Y^\star = f_{n,k,\eta}(r)$; then $Y^\star - k - \eta(n - 2k) = (1 - \eta) r + \frac{\eta km}{r} \ge 0$, and
+\[
+  \Bigl((1 - \eta) r + \frac{\eta km}{r}\Bigr)^2 - 4\eta(1 - \eta)km \;=\; \Bigl((1 - \eta) r - \frac{\eta km}{r}\Bigr)^2 \;\ge\; 0.
+\]
+
+\emph{(2a-iii)} For $y^{(r,\delta)}$, every $i < k + r$ has $1 - y^{(r,\delta)}_i = -\frac{\eta(m - r) + \delta}{r} < 0$, while the $m - r$ unstaked reviewers have $1 - y^{(r,\delta)}_i = 1$. Any minimal winning $W$ ($|W| = m$) contains at most $m - r$ unstaked reviewers and therefore at least $r$ staked reviewers, yielding $\Phi_\eta(W, \mathbf{1} - y^{(r,\delta)}) \le \eta(m - r) - r \cdot \frac{\eta(m - r) + \delta}{r} = -\delta < 0$. By (2a-i), $y^{(r,\delta)}$ strictly deters every winning coalition, and $r \sum_i y^{(r,\delta)}_i = (k + r)(r + \eta(m - r) + \delta) = r f_{n,k,\eta}(r) + (k + r)\delta$.
+
+\emph{(2b-i)} Direct algebra gives the discrete forward difference for every $r \ge 1$:
+\[
+  f_{n,k,\eta}(r + 1) - f_{n,k,\eta}(r) \;=\; \frac{(1 - \eta) r(r + 1) - \eta k m}{r(r + 1)}.
+\]
+The numerator is nondecreasing in $r$ (since $1 - \eta \ge 0$), so $f$ is discretely convex (unimodal) on $\{1, \dots, m\}$, with $f(m) = n$.
+At $r = m - 1$ ($m \ge 2$), the numerator factors as $((m - 1) - \eta(n - 1)) m$. Thus if $\eta(n - 1) \ge m - 1$, every step $t \le m - 1$ satisfies $f(t + 1) \le f(t)$, giving $Y^\star = f(m) = n$; conversely, $Y^\star = n$ forces $f(m) \le f(m - 1)$, yielding $\eta(n - 1) \ge m - 1$ (and trivially holds when $m = 1$).
+At $r = 1$ ($k \ge 1, m \ge 2$), the numerator is $2 - \eta(km + 2)$. Thus if $k = 0$, $m = 1$, or $\eta(km + 2) \le 2$, every step $t \ge 1$ has $f(t + 1) \ge f(t)$ (since $t(t + 1) \ge 2$), giving $Y^\star = f(1)$; conversely, $Y^\star = f(1)$ forces $f(2) \ge f(1)$, giving $\eta(km + 2) \le 2$.
+In Regime~2 ($k \ge 1, m \ge 3$, $2 < \eta(km + 2)$ and $\eta(n - 1) < m - 1$), we have $f(2) < f(1)$ and $f(m - 1) < f(m)$, so $Y^\star < \min(f(1), f(m))$ and no minimizer can equal $1$ or $m$. Substituting $\eta_1$ and $\eta_2$ into the forward-difference numerator zeroes $f(2) - f(1)$ and $f(m) - f(m - 1)$ identically, proving seam continuity.
+
+\emph{(2b-ii)} Every winning $W \in \cW$ intersects $B$ in at least one element $i_0 \in B \cap W$, contributing $-( \eta(n - |B|) + \delta)$ to $\Phi_\eta(W, \mathbf{1} - y^{\mathrm{all}}_{B,\delta})$, while at most $|W \setminus B| \le n - |B|$ unstaked elements contribute at most $\eta(n - |B|)$, giving $\Phi_\eta \le -\delta < 0$. The same estimate on any minimal winning $W$ ($|W| \le M$) shows $|W \setminus B| \le M - 1$, so $y^{\min}_{B,M,\delta}$ yields $\Phi_\eta \le -\delta < 0$. On \id{veto1Of3Rule} ($M = 2$) and \id{veto2Of3Rule} ($M = 3$) with $B_0 = \{0\}$, evaluating $\Phi_\eta(N, \mathbf{1} - y^{\min}_{B_0,M,\delta})$ gives $3\eta - (\eta(M - 1) + \delta) = \eta(4 - M) - \delta > 0$ whenever $0 < \delta < \eta \le 1$ (since $4 - M \ge 1$).
+
+\emph{(2c)} Since $\eta(n - 1) < n - k - 1$, Regime~1 fails, so $Y^\star(n, k, \eta) < n$. Pick $r \in \{1, \dots, m\}$ with $f_{n,k,\eta}(r) = Y^\star$ and set $\delta := \frac{(n - Y^\star) r}{2(k + r)} > 0$. By (2a-iii), $y := y^{(r,\delta)} \ge 0$ strictly deters every winning coalition of $\cW_{n,k}$ with $\sum_{j=1}^n y_j = Y^\star + \frac{n - Y^\star}{2} < n$. Because $\cW_{n,k}$ depends only on cardinality, every permutation $\pi \cdot y$ also strictly deters every winning coalition. Double counting the $S_n$-orbit sum shows $\sum_{\pi \in S_n} y_{\pi(i)} = (n - 1)! \sum_j y_j$, so $\bar{y}_i = \frac{1}{n}\sum_j y_j < 1$ identically for all $i$. Hence $1 - \bar{y}_i > 0$ for all $i$, giving $\Phi_\eta(W, \mathbf{1} - \bar{y}) = |W|\eta(1 - \bar{y}_0) \ge 0$ (strictly positive when $\eta > 0$) and $\mathsf{HasEtaTransfer}(W, \mathbf{1} - \bar{y}, \eta)$ by Theorem~\ref{thm:main1}(1a) for every winning coalition $W \in \cW_{n,k}$.
+\end{proof}
+
+\section{Mediated Delegation Hierarchy under Accountable Auditing}\label{sec:main3}
+
+Fix a proper monotone rule $\cW \subseteq 2^N$, proposal utility vector $x \in \R^N$ (with $x_i = \langle u_i, d \rangle$), and expected accountable audit penalties $\tau \in \R_{\ge 0}^N$ ($\tau_i = p s_i$). For a binary approval vote profile $a \in \{0, 1\}^n$ with approval set $S(a) := \{i \in N : a_i = 1\}$ and all-reject profile $\mathbf{0}$, define the two normal-form voting games:
+\[
+  U_i^{\mathrm{I}}(a) := \mathbf{1}[S(a) \in \cW] \cdot (x_i - \tau_i a_i),
+  \qquad
+  U_i^{\mathrm{II}}(a) := \mathbf{1}[S(a) \in \cW] x_i - \tau_i a_i.
+\]
+For a distribution $\mu \in \Delta(\{0, 1\}^n)$, write $\Pr_\mu[S(a) \in \cW] := \sum_{S(a) \in \cW} \mu(a)$. Define the reservation value $\underline{v}_i := x_i$ if $i \notin V(\cW) \wedge x_i < 0$ and $0$ otherwise. Say a scalar $t \ge 0$ is \emph{cartel-feasible} (\id{CartelFeasible}) if $x_i \ge 0$ for all $i \in V(\cW)$ and there exists a probability distribution $\pi \in \Delta(\cM(\cW))$ supported on minimal winning coalitions with marginals $m_i(\pi) := \sum_{W \in \cM(\cW),\, i \in W} \pi(W)$ such that
+\[
+  \bigl(\forall i,\; x_i \ge 0 \implies \tau_i m_i(\pi) \le x_i\bigr)
+  \quad\wedge\quad
+  \bigl(\forall i \notin V(\cW),\; x_i < 0 \implies \tau_i m_i(\pi) \le t \cdot (-x_i)\bigr).
+\]
+
+\begin{theorem}[Main Theorem 3; \id{MainTheorem3\_Prop}]\label{thm:main3}
+Let $\cW \subseteq 2^N$ be a proper monotone authorization rule.
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item[(3a)] \emph{Unaudited hierarchy equivalence ($\tau \equiv 0$; extending Anchor~A1 Proposition~6 to $\IRCP$).} For every finite $\Omega, A$ and $(u_P, u_1, \dots, u_n)$, the following are equivalent:
+  (i) for all $d \in \cC$ and $\mu \in \IRCP(U^{\mathrm{I}}(\cW, \langle u, d \rangle, 0))$, $\Pr_\mu[S(a) \in \cW] > 0 \implies \langle u_P, d \rangle \ge 0$;
+  (ii) the same holds over $\MNE$;
+  (iii) there exists $\lambda \in \R_{\ge 0}^N$ supported on $V(\cW)$ such that $u_P - \sum_{i \in N} \lambda_i u_i \in \cR_0^-(\cD)$.
+  \item[(3b)] \emph{Infinitesimal accountable-audit $\CCE$ jump and Anchor~A3 Theorem~4.1 strategic enforcement.} If $\tau_i > 0$ for all $i \in N$ and every winning coalition $W \in \cW$ contains at least one reviewer $i \in W$ with $x_i \le 0$, then:
+  (i) every $\mu \in \CCE(U^{\mathrm{I}})$ satisfies $\Pr_\mu[S(a) \in \cW] = 0$;
+  (ii) $U^{\mathrm{II}}$ satisfies \id{HasStrategicEnforcement} at $\mathbf{0}$; and
+  (iii) every $\mu \in \CCE(U^{\mathrm{II}})$ equals $\delta_{\mathbf{0}}$.
+  \item[(3c)] \emph{Maximin collapse, division-free $\IRCP$ cartel ceiling, extortion floor, and $\frac{n}{n-k}\times$ rotating-scapegoat separation.} Assume $\cW$ is non-dictatorial and $\tau_i \ge 0$ for all $i$.
+  \begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt]
+    \item In both $U^{\mathrm{I}}$ and $U^{\mathrm{II}}$, every reviewer $i$ has pure maximin = mixed maximin = correlated minmax = $\underline{v}_i$.
+    \item If no $t \ge 0$ is cartel-feasible, then $\Pr_\mu[S(a) \in \cW] = 0$ for every $\mu \in \IRCP$ in both $U^{\mathrm{I}}$ and $U^{\mathrm{II}}$. If some $t \ge 0$ is cartel-feasible, then there exists a minimum cartel-feasible $\Lambda_{\IRCP}^\star \ge 0$ such that every $\mu \in \IRCP$ in $U^{\mathrm{I}}$ or $U^{\mathrm{II}}$ obeys $\Pr_\mu[S(a) \in \cW]\cdot (1 + \Lambda_{\IRCP}^\star) \le 1$, attained with equality by explicit $\IRCP$ distributions in both variants.
+    \item \emph{Extortion cartel floor:} On $\cW_{n,k}$ with $1 \le k \le n - 2$ and uniform $x_i = -x_v < 0$, $\tau_i = \tau_v > 0$, every $\CCE$ in $U^{\mathrm{I}}$ or $U^{\mathrm{II}}$ executes with probability $0$, whereas in $U^{\mathrm{II}}$ every $\mu \in \IRCP$ obeys $\Pr_\mu[S(a) \in \cW_{n,k}]\cdot(n x_v + (n - k)\tau_v) \le n x_v$, attained with strict positivity $\Pr_\mu[S(a) \in \cW_{n,k}] = \frac{n x_v}{n x_v + (n - k)\tau_v} > 0$.
+    \item \emph{Rotating-scapegoat multiplier:} On $\cW_{n,k}$ with $1 \le k \le n - 2$ and uniform $x_i = +x_v > 0$, $\tau_i = \tau_v \ge 0$ under $U^{\mathrm{II}}$:
+    (a) if $\tau_v \le x_v$, every minimal winning indicator $\mathbf{1}_W$ ($|W| = n - k$) is a pure $\NE$;
+    (b) \id{HasStrategicEnforcement} at $\mathbf{0}$ holds $\iff$ unique $\CCE = \{\delta_{\mathbf{0}}\}$ $\iff$ $x_v < \tau_v$;
+    (c) if $(n - k)\tau_v \le n x_v$, there exists $\mu \in \IRCP$ executing with probability $1$;
+    (d) \id{HasAffineEnforcement} at $\mathbf{0}$ holds $\iff$ unique $\IRCP = \{\delta_{\mathbf{0}}\}$ $\iff$ $n x_v < (n - k)\tau_v$.
+  \end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Specification scope notes \textup{[m1]} and \textup{[n1]}]\label{rem:m1n1}
+Clause~(3b) proves the infinitesimal $\CCE$ jump specifically for A1-sound harmful profiles ($\forall W \in \cW, \exists i \in W, x_i \le 0$) with $\tau_i > 0$, while the positive-gain regime $0 < x_v < \tau_v$ on $\cW_{n,k}$ is characterized separately in~(3c-iv) (\textup{[m1]}). Inside \id{CollusionAuth/Statement.lean}, \id{HasAffineEnforcement} uses pure maximin (\id{IsPureGuaranteed}) rather than mixed maximin (\textup{[n1]}): this is completely sound for Theorem~\ref{thm:foundation}(F4) sufficiency (\cite{sandomirskiy2026} Lemma~3.1) and coincides identically with mixed maximin on $U^{\mathrm{II}}$ in~(3c-iv) because~(3c-i) proves pure = mixed = correlated maximin = $0$, whereas on abstract normal-form games without maximin collapse \cite{sandomirskiy2026} Theorem~3.1 uses mixed maximin.
+\end{remark}
+
+\paragraph{Proof idea.}
+In~(3b), unilateral rejection by any non-positive-gain reviewer strictly increases payoff on every winning profile where they voted $1$; for Variant~II strategic enforcement, assigning large weight $W_{\mathrm{big}} = (1 + S_{\mathrm{pos}})/\tau_{\min}$ to reviewers with $x_i \le 0$ and weight $1$ to $x_i > 0$ overwhelms all positive pivotal gains whenever any non-positive reviewer approves. In~(3c), every winning profile contains a minimal winning subset, so conditioning an $\IRCP$ on execution and projecting onto $\cM(\cW)$ lowers audit exposure and induces a cartel-feasible distribution at $t = (1 - q)/q$; constructive minimum attainment (Theorem~\ref{thm:foundation}(F1)) yields $\Lambda_{\IRCP}^\star$, and mixing $(1 - q^\star)\delta_{\mathbf{0}} + q^\star \sum \pi_W^\star \delta_{\mathbf{1}_W}$ attains the exact ceiling.
+
+\begin{proof}
+\emph{(3a)} If $\lambda \ge 0$ is supported on $V(\cW)$ and $u_P - \sum_i \lambda_i u_i \in \cR_0^-(\cD)$, take any $d \in \cC$ and $\mu \in \IRCP$ with $q = \Pr_\mu[S(a) \in \cW] > 0$. Every veto reviewer $i \in V(\cW)$ guarantees payoff $0$ by voting $0$ (since $S(0, a_{-i}) \subseteq N \setminus \{i\} \notin \cW$), so $\IRCP$ gives $q \langle u_i, d \rangle = \E_\mu[U_i^{\mathrm{I}}] \ge 0$, hence $\langle u_i, d \rangle \ge 0$. Polarity on $\cC$ then gives $\langle u_P, d \rangle \ge \sum_{i \in V(\cW)} \lambda_i \langle u_i, d \rangle \ge 0$. Because $\MNE \subseteq \IRCP$, (i) implies (ii). Conversely, assume (ii). Whenever $d \in \cC$ satisfies $\langle u_i, d \rangle \ge 0$ for all $i \in V(\cW)$, the all-approve profile $\mathbf{1}_N$ is a pure (hence mixed) Nash equilibrium at $\tau = 0$ (any non-veto player cannot stop execution alone, while any veto player would drop from $\langle u_i, d \rangle \ge 0$ to $0$) with execution probability $1 > 0$, forcing $\langle u_P, d \rangle \ge 0$. Homogeneous conical Strong Farkas (\id{cone\_implication\_iff} in \id{AlgebraicFarkas.lean}, deduced from Theorem~\ref{thm:foundation}(F1)) immediately yields $\lambda \ge 0$ supported on $V(\cW)$ with $u_P - \sum_i \lambda_i u_i \in \cR_0^-(\cD)$.
+
+\emph{(3b)} For Variant~I, let $\mu \in \CCE(U^{\mathrm{I}})$ and fix $i$ with $x_i \le 0$. Unilateral deviation to $a_i' = 0$ gives $0 \le \sum_a \mu(a)(U_i^{\mathrm{I}}(a) - U_i^{\mathrm{I}}(0, a_{-i}))$. For every profile $a$: if $a_i = 0$, the difference is $0$; if $a_i = 1$ and $S(a) \notin \cW$, monotonicity ensures $S(a) \setminus \{i\} \notin \cW$, so the difference is $0$; if $a_i = 1$ and $S(a) \in \cW$, the difference is $-\tau_i < 0$ (when $S(a) \setminus \{i\} \in \cW$) or $x_i - \tau_i < 0$ (when $S(a) \setminus \{i\} \notin \cW$). Hence $\mu(a) = 0$ whenever $S(a) \in \cW$ and $a_i = 1$. Since every $W \in \cW$ contains some $i \in W$ with $x_i \le 0$, every winning profile has $\mu(a) = 0$, so $\Pr_\mu[S(a) \in \cW] = 0$.
+
+For Variant~II, since $N \in \cW$, the set $N_{\le} = \{i : x_i \le 0\}$ is nonempty; set $\tau_{\min} := \min_{i \in N_{\le}} \tau_i > 0$, $S_{\mathrm{pos}} := \sum_{j : x_j > 0} x_j \ge 0$, $W_{\mathrm{big}} := (1 + S_{\mathrm{pos}})/\tau_{\min} > 0$, and weights $w_i = W_{\mathrm{big}}$ for $i \in N_{\le}$ and $w_i = 1$ for $x_i > 0$. Take any $a \neq \mathbf{0}$. Note that $\Delta_j(a) := U_j^{\mathrm{II}}(a) - U_j^{\mathrm{II}}(0, a_{-j})$ equals $0$ if $a_j = 0$, and $\mathbf{1}[S(a) \in \cW \wedge S(a) \setminus \{j\} \notin \cW] x_j - \tau_j$ if $a_j = 1$.
+\emph{Case 1:} Some $i_0 \in N_{\le}$ has $a_{i_0} = 1$. Then $w_{i_0} \Delta_{i_0}(a) \le -W_{\mathrm{big}} \tau_{i_0} \le -(1 + S_{\mathrm{pos}})$, every other $j \in N_{\le}$ has $w_j \Delta_j(a) \le 0$, and every $j$ with $x_j > 0$ has $w_j \Delta_j(a) \le x_j$, so $\sum_j w_j \Delta_j(a) \le -(1 + S_{\mathrm{pos}}) + S_{\mathrm{pos}} = -1 < 0$.
+\emph{Case 2:} No $i \in N_{\le}$ has $a_i = 1$. Then by hypothesis $S(a) \notin \cW$, while some $i_0$ has $a_{i_0} = 1$, giving $\Delta_j(a) \le 0$ for all $j$ and $\Delta_{i_0}(a) = -\tau_{i_0} < 0$, so $\sum_j w_j \Delta_j(a) < 0$. Thus $U^{\mathrm{II}}$ satisfies \id{HasStrategicEnforcement} at $\mathbf{0}$, and Theorem~\ref{thm:foundation}(F4) yields unique $\CCE = \{\delta_{\mathbf{0}}\}$.
+
+\emph{(3c-i)} In both variants, voting $a_i = 0$ incurs zero audit penalty and yields $x_i \mathbf{1}[S(a)\setminus\{i\} \in \cW]$, which is identically $0$ if $i \in V(\cW)$ and always $\ge \min(0, x_i) = \underline{v}_i$ otherwise; thus $\underline{v}_i$ is pure-guaranteed (hence mixed-guaranteed). For the matching correlated minmax upper bound: if $i \notin V(\cW)$ and $x_i < 0$, the point mass on $a_{-i} = \mathbf{1}_{N \setminus \{i\}}$ makes $S(a) \setminus \{i\} = N \setminus \{i\} \in \cW$ and $N \in \cW$, capping player $i$'s payoff at $x_i$ (voting $0$) and $x_i - \tau_i \le x_i$ (voting $1$); otherwise ($\underline{v}_i = 0$), the point mass on $a_{-i} = \mathbf{0}$ uses $\varnothing \notin \cW$ and non-dictatoriality $\{i\} \notin \cW$ to cap payoff at $0$ (voting $0$) and $0$ or $-\tau_i \le 0$ (voting $1$). Since any mixed guarantee is bounded above by any correlated minmax bound (swapping finite sums), all three coincide at $\underline{v}_i$.
+
+\emph{(3c-ii)} By (3c-i), $\mu \in \IRCP$ iff $\E_\mu[U_i] \ge \underline{v}_i$ for all $i$; in particular $\IRCP(U^{\mathrm{II}}) \subseteq \IRCP(U^{\mathrm{I}})$ since $U^{\mathrm{II}} \le U^{\mathrm{I}}$. Suppose $\mu \in \IRCP(U^{\mathrm{I}})$ has $q = \Pr_\mu[S(a) \in \cW] > 0$. For each winning $a$, pick a minimal winning subset $\mathrm{pick}(a) \subseteq S(a)$ ($\mathrm{pick}(a) \in \cM(\cW)$) and define $\pi(W) := \frac{1}{q}\sum_{S(a) \in \cW,\, \mathrm{pick}(a) = W} \mu(a)$. Then $\pi \in \Delta(\cM(\cW))$ and $q m_i(\pi) \le \Pr_\mu[S(a) \in \cW \wedge a_i = 1]$, so $\underline{v}_i \le \E_\mu[U_i^{\mathrm{I}}] \le q x_i - q \tau_i m_i(\pi)$.
+For $i \in V(\cW)$, $\underline{v}_i = 0$ forces $x_i \ge 0$; for $x_i \ge 0$, $\underline{v}_i = 0$ gives $\tau_i m_i(\pi) \le x_i$; for $i \notin V(\cW)$ with $x_i < 0$, $\underline{v}_i = x_i$ gives $q \tau_i m_i(\pi) \le (1 - q)(-x_i)$, proving \id{CartelFeasible} at $t = (1 - q)/q$.
+Hence if no $t \ge 0$ is cartel-feasible, necessarily $q = 0$. If cartel-feasible, encoding \id{CartelFeasible} as a finite linear system in $(t, \pi)$ bounded below by $t \ge 0$ and applying constructive minimum attainment (Theorem~\ref{thm:foundation}(F1)) yields a minimum cartel-feasible $\Lambda_{\IRCP}^\star \ge 0$ with optimal $\pi^\star$. Every $\IRCP$ with $q > 0$ obeys $\Lambda_{\IRCP}^\star \le (1 - q)/q$, i.e.\ $q(1 + \Lambda_{\IRCP}^\star) \le 1$ (trivially true at $q = 0$). Conversely, setting $q^\star := \frac{1}{1 + \Lambda_{\IRCP}^\star}$ and $\mu^\star := (1 - q^\star)\delta_{\mathbf{0}} + q^\star \sum_{W \in \cM(\cW)} \pi^\star(W) \delta_{\mathbf{1}_W}$ places all approval votes exclusively on winning profiles, so $\E_{\mu^\star}[U_i^{\mathrm{II}}] = \E_{\mu^\star}[U_i^{\mathrm{I}}] = q^\star(x_i - \tau_i m_i(\pi^\star)) \ge \underline{v}_i$ in both variants, attaining $q^\star(1 + \Lambda_{\IRCP}^\star) = 1$.
+
+\emph{(3c-iii)} On $\cW_{n,k}$ ($1 \le k \le n - 2$), $\cW_{n,k}$ is proper, non-dictatorial, and veto-free ($V(\cW_{n,k}) = \varnothing$). At $x_i = -x_v < 0, \tau_i = \tau_v > 0$, (3b) forces $\Pr_\mu[S(a) \in \cW_{n,k}] = 0$ for every $\CCE$ in both variants. For any $\mu \in \IRCP(U^{\mathrm{II}})$, summing $\E_\mu[U_i^{\mathrm{II}}] \ge -x_v$ over $i \in N$ gives $-n x_v \le \sum_a \mu(a) (\mathbf{1}[S(a) \in \cW_{n,k}](-n x_v) - |S(a)|\tau_v) \le \Pr_\mu[S(a) \in \cW_{n,k}](-n x_v - (n - k)\tau_v)$, rearranging to $\Pr_\mu[S(a) \in \cW_{n,k}](n x_v + (n - k)\tau_v) \le n x_v$. Conversely, the uniform distribution $\pi_{\mathrm{unif}}$ over all $\binom{n}{n-k}$ minimal winning coalitions has marginals $m_i = \frac{n-k}{n}$, witnessing \id{CartelFeasible} at $\Lambda = \frac{(n-k)\tau_v}{n x_v}$ and yielding $\mu^\star \in \IRCP(U^{\mathrm{II}})$ attaining $q^\star = \frac{n x_v}{n x_v + (n - k)\tau_v} > 0$.
+
+\emph{(3c-iv)} At $x_i = +x_v > 0, \tau_i = \tau_v \ge 0$ under $U^{\mathrm{II}}$:
+(a) If $\tau_v \le x_v$ and $|W| = n - k$, any $i \in W$ switching to $0$ drops from $x_v - \tau_v \ge 0$ to $0$, while any $i \notin W$ switching to $1$ drops from $x_v$ to $x_v - \tau_v$; hence $\mathbf{1}_W$ is a pure $\NE$.
+(b) If $x_v < \tau_v$, unit weights $w \equiv 1$ satisfy $\sum_j (U_j^{\mathrm{II}}(a) - U_j^{\mathrm{II}}(0, a_{-j})) < 0$ for every $a \neq \mathbf{0}$ (each $a_j = 1$ contributes at most $x_v - \tau_v < 0$), proving \id{HasStrategicEnforcement} and unique $\CCE = \{\delta_{\mathbf{0}}\}$; conversely, unique $\CCE$ rules out the pure $\NE$ $\mathbf{1}_W$, forcing $x_v < \tau_v$.
+(c) If $(n - k)\tau_v \le n x_v$, $\pi_{\mathrm{unif}}$ has $\tau_v \frac{n-k}{n} \le x_v$, witnessing \id{CartelFeasible} at $t = 0$ and giving $\mu^\star \in \IRCP$ with execution probability $\frac{1}{1 + 0} = 1$.
+(d) If $n x_v < (n - k)\tau_v$, then $\tau_v > 0$, $U_i^{\mathrm{II}}(\mathbf{0}) = 0 = \underline{v}_i$ is pure-guaranteed by (3c-i), and unit weights $w \equiv 1$ give $\sum_i U_i^{\mathrm{II}}(a) = \mathbf{1}[S(a) \in \cW_{n,k}] n x_v - |S(a)|\tau_v < 0$ for every $a \neq \mathbf{0}$ (using $|S(a)| \ge n - k$ if winning and $|S(a)| \ge 1$ otherwise), certifying \id{HasAffineEnforcement} and unique $\IRCP = \{\delta_{\mathbf{0}}\}$; conversely, unique $\IRCP$ rules out (c), forcing $n x_v < (n - k)\tau_v$.
+\end{proof}
+
+\section{Non-Terminal Dynamic Accountability, Discounted MDP \texorpdfstring{$\eta$}{eta}-Lifting, and Witnesses}\label{sec:main4}
+
+\subsection{Non-terminal four-step Bellman chain and discounted MDP lifting}
+
+For $w \ge 1$, $v > 0$, $p \in (0, 1]$, and $\delta \in (0, 1)$, define the division-free finite geometric sums $A(w, \delta) := \sum_{j=0}^{w-1} \delta^j$ and $B(w, p, \delta) := \sum_{j=0}^{w-1} (\delta(1 - p))^j$, and the five deterrence thresholds
+\begin{align*}
+  \Fact &:= \frac{v}{p}, &
+  \Fpass(w) &:= \frac{v}{p}\frac{A(w,\delta)}{B(w,p,\delta)}, &
+  \Fpv(w) &:= \frac{v}{p} A(w,\delta), \\
+  \Fend(w) &:= \frac{v}{p}\frac{A(w,\delta)}{\delta^{w-1}}, &
+  \Fnorev &:= \frac{v}{p}\frac{1 - \delta(1-p)}{1 - \delta}. & &
+\end{align*}
+A \emph{finite discounted MDP} $(\cS, A, \mathsf{P}, \delta)$ has finite state and action sets, discount $\delta \in [0, 1)$, and stochastic transitions $\mathsf{P}(s, a) \in \Delta(\cS)$. A \emph{history-adaptive policy} $\pi$ maps each $(t, h_t, s_t)$ ($h_t \in (\cS \times A)^t$) to $\pi_t(h_t, s_t) \in \Delta(A)$, generating finite-horizon return $J_T(\pi \mid s_0, r) := \sum_{t=0}^{T-1} \delta^t \E_\pi[r(s_t, a_t) \mid s_0]$ and infinite-horizon discounted return $J(\pi \mid s_0, r) := \sum_{t=0}^\infty \delta^t \E_\pi[r(s_t, a_t) \mid s_0]$. For stationary baseline policy $\pi_0$ with Bellman value $V^0(s) = \sum_a \pi_0(s, a) Q^0(s, a)$ where $Q^0(s, a) = r(s, a) + \delta \sum_{s'} \mathsf{P}(s, a, s') V^0(s')$, write $\mathrm{Adv}(r, V^0, s, q) := \sum_a q(a)(Q^0(s, a) - V^0(s))$ and define the potential-shaping operator $(\cT h)(s, a) := h(s) - \delta \sum_{s'} \mathsf{P}(s, a, s') h(s')$ (\cite{collina2026} Def.~B.1).
+
+\begin{theorem}[Main Theorem 4; \id{MainTheorem4\_Prop} — resolving Anchor~A2 Section~7]\label{thm:main4}
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item[(4a)] \emph{Non-terminal Bellman uniqueness and strict four-step separation chain.}
+  \begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt]
+    \item For every $G, K \in \R$ and $\rho \in [0, 1)$, the re-entry Bellman equation $V = \max(0, G - K + \rho V)$ admits a nonnegative fixed point, and $V = 0$ is its unique nonnegative fixed point \emph{if and only if} $G \le K$.
+    \item For all $w \ge 1, v > 0, p \in (0, 1], \delta \in (0, 1)$, and $F \in \R$, the five regime deterrence inequalities $v B \le p F B$, $v A \le p F B$, $v A \le p F$, $v A \le \delta^{w-1} p F$, and $v(1 - \delta(1-p)) \le p F(1 - \delta)$ are equivalent respectively to $F \ge \Fact, \Fpass(w), \Fpv(w), \Fend(w), \Fnorev$.
+    \item For all $w \ge 2, v > 0, p \in (0, 1)$, and $\delta \in (0, 1)$,
+    \[
+      \Fact \;<\; \Fpass(w) \;<\; \Fpv(w) \;<\; \Fend(w),
+      \qquad \Fpass(w) \;<\; \Fnorev,
+    \]
+    with the exact algebraic gap identity
+    \begin{align*}
+      \bigl(1 - (\delta(1-p))^w\bigr)\bigl(\Fnorev - \Fpass(w)\bigr) &\;=\; \bigl(\delta^w - (\delta(1-p))^w\bigr)\Fnorev, \\
+      \Fnorev - \Fpass(w) &\;\le\; \delta^w \Fnorev.
+    \end{align*}
+  \end{enumerate}
+  \item[(4b)] \emph{Discounted MDP $\eta$-collusion lifting, potential-shaping invariance, and Anchor~A1 Corollary~7 breakdown.}
+  \begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt]
+    \item \emph{Statewise all-winning lifting:} Let $(\cS, A, \mathsf{P}, \delta)$ be a valid finite discounted MDP, $\pi_0$ a valid Markov policy with Bellman values $V^0_P$ and $V^0_i$, $\eta \in [0, 1]$, $p \ge 0$, $\varepsilon(s) \ge 0$, and $\mathrm{stake}(s, i) \ge 0$. Suppose at every state $s \in \cS$ and every winning coalition $W \in \cW_s$, there exist $\Lambda \ge 0$ and $\lambda : W \to [\eta \Lambda, \Lambda]$ satisfying
+    \[
+      (Q^0_P(s, a) - V^0_P(s)) - \sum_{i \in W} \lambda_i (Q^0_i(s, a) - V^0_i(s)) \;\ge\; -\Bigl(\varepsilon(s) + p \sum_{i \in W} \lambda_i \mathrm{stake}(s, i)\Bigr) \qquad \forall a \in A.
+    \]
+    Then for every initial state $s_0$ and every valid history-adaptive policy $\pi$ whose executed action distribution $\pi_t(h, s)$ at each $(t, h, s)$ either satisfies $\mathrm{Adv}_P \ge 0$ or admits some $W \in \cW_s$ with $\mathsf{HasEtaTransfer}(W, (\mathrm{Adv}_i - p\,\mathrm{stake}(s, i)), \eta)$, both finite-horizon $T$-step returns and infinite-horizon returns satisfy
+    \begin{align*}
+      J_T(\pi \mid s_0, r_P) + \delta^T \E_\pi[V^0_P(s_T) \mid s_0] - V^0_P(s_0) &\;\ge\; -\sum_{t=0}^{T-1} \delta^t \E_\pi[\varepsilon(s_t) \mid s_0], \\
+      J(\pi \mid s_0, r_P) - V^0_P(s_0) &\;\ge\; -\sum_{t=0}^{\infty} \delta^t \E_\pi[\varepsilon(s_t) \mid s_0].
+    \end{align*}
+    \item \emph{Reward-space $\eta$-coverage modulo potential shaping:} If $r_P(s, a) = \sum_{i \in N} \lambda_i r_i(s, a) + (\cT h)(s, a)$ with $\lambda_i \in [\eta \Lambda, \Lambda]$ ($\Lambda \ge 0$), then for every valid history-adaptive $\pi$ and Markov $\pi_0$, the baseline-relative return shifts $\Delta_P = J(\pi \mid s_0, r_P) - J(\pi_0 \mid s_0, r_P)$ and $\Delta_i = J(\pi \mid s_0, r_i) - J(\pi_0 \mid s_0, r_i)$ obey $\Delta_P = \sum_{i \in N} \lambda_i \Delta_i$, so $\mathsf{HasEtaTransfer}(N, \Delta, \eta) \implies \Delta_P \ge 0$.
+    \item \emph{Concrete one-state four-action MDP breakdown of~\cite{collina2026} Corollary~7:} Embedding Theorem~\ref{thm:main1}(1c)'s three-outcome lottery as a one-state four-action MDP (\id{mdpParadox1}) with actions $\{\mu_0, e_0, e_1, e_2\}$, baseline $\pi_0 = \delta_{\mu_0}$, and $\delta \in [0, 1)$, $M \ge 2$, $\eta \in [0, 1]$: at $\eta M = 2$ there exist a valid policy $\pi$ and nonnegative zero-diagonal transfer matrix $T$ inflicting $\Delta_P < 0$ while giving all three reviewers nonnegative ($\ge 0$) post-transfer discounted return shifts; and whenever $M > 2$ and $\eta M > 2$, there exist $\pi$ and $T$ inflicting $\Delta_P < 0$ while giving all three reviewers \emph{strictly positive} ($> 0$) post-transfer discounted return shifts.
+  \end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Specification note \textup{[n2]}]\label{rem:n2}
+In~(4b-i), \id{CollusionAuth/Statement.lean} states the lifting bound directly against $V^0_P(s_0)$ under \id{IsBellmanValue}; applying finite telescoping at $\pi = \pi_0$ (where $\mathrm{Adv}_P = 0$) immediately yields $V^0_P(s_0) = J(\pi_0 \mid s_0, r_P)$ as a one-line corollary. Likewise, the $\eta = 0$ unanimity soundness of \id{mdpParadox1} in~(4b-iii) follows directly by combining Theorem~\ref{thm:main1}(1c) with~(4b-ii).
+\end{remark}
+
+\begin{proof}
+\emph{(4a-i)} Let $\rho \in [0, 1)$. If $G \le K$, any nonnegative fixed point satisfies $V = \max(0, G - K + \rho V) \le \rho V$, forcing $(1 - \rho) V \le 0$ and hence $V = 0$ (which is a fixed point). If $G > K$, setting $V_0 := \frac{G - K}{1 - \rho} > 0$ gives $G - K + \rho V_0 = V_0 = \max(0, V_0)$, so $V_0 > 0$ is a positive fixed point, refuting uniqueness of $V = 0$.
+
+\emph{(4a-ii)--(4a-iii)} Positivity of $A(w, \delta), B(w, p, \delta), p, \delta^{w-1}, 1 - \delta$ yields all five threshold equivalences by clearing denominators. When $w \ge 2$ and $p, \delta \in (0, 1)$: we have $1 < 1 + \delta(1 - p) \le B(w, p, \delta)$, termwise $(\delta(1 - p))^j \le \delta^j$ with strict inequality at $j = 1$ gives $B(w, p, \delta) < A(w, \delta)$, and $\delta^{w-1} < 1$, directly yielding $1 < A/B < A < A/\delta^{w-1}$ and hence $\Fact < \Fpass(w) < \Fpv(w) < \Fend(w)$. Using $(1 - r) \sum_{j=0}^{w-1} r^j = 1 - r^w$ for $r = \delta$ and $r = \delta(1 - p)$, direct algebraic simplification gives
+\[
+  \bigl(1 - (\delta(1-p))^w\bigr)\bigl(\Fnorev - \Fpass(w)\bigr)
+  \;=\; \bigl(\delta^w - (\delta(1-p))^w\bigr) \Fnorev.
+\]
+Since $(\delta(1-p))^w < \delta^w$, the right-hand side is strictly positive, giving $\Fpass(w) < \Fnorev$; since $\delta^w \le 1$ implies $\delta^w - (\delta(1-p))^w \le \delta^w(1 - (\delta(1-p))^w)$, dividing by $1 - (\delta(1-p))^w > 0$ yields $\Fnorev - \Fpass(w) \le \delta^w \Fnorev$.
+
+\emph{(4b-i)} At each $(t, h, s)$, if $\mathrm{Adv}_P \ge 0$ then $\mathrm{Adv}_P \ge -\varepsilon(s)$; otherwise the statewise $\eta$-cover averaged over $\pi_t(h, s) \in \Delta(A)$ combined with the weighted-sum lemma (Theorem~\ref{thm:main1}(1a)) on $\mathsf{HasEtaTransfer}(W, \mathrm{Adv}_i - p\,\mathrm{stake}(s, i), \eta)$ again yields $\mathrm{Adv}_P(s, \pi_t(h, s)) \ge -\varepsilon(s)$. By induction on $T$, the one-step performance-difference identity
+\[
+  \E_\pi[r_P(s_t, a_t)] + \delta \E_\pi[V^0_P(s_{t+1})] - \E_\pi[V^0_P(s_t)]
+  \;=\; \sum_{h, s} \Prb_\pi[h, s] \cdot \mathrm{Adv}_P(s, \pi_t(h, s))
+\]
+telescopes over $t = 0, \dots, T - 1$ to
+\[
+  J_T(\pi \mid s_0, r_P) + \delta^T \E_\pi[V^0_P(s_T)] - V^0_P(s_0)
+  \;=\; \sum_{t=0}^{T-1} \delta^t \sum_{h, s} \Prb_\pi[h, s] \cdot \mathrm{Adv}_P(s, \pi_t(h, s))
+  \;\ge\; -\sum_{t=0}^{T-1} \delta^t \E_\pi[\varepsilon(s_t)].
+\]
+Because $\cS, A$ are finite and $\delta \in [0, 1)$, all discounted reward and $\varepsilon$ series are absolutely summable and $\delta^T \E_\pi[V^0_P(s_T)] \to 0$ as $T \to \infty$; taking $T \to \infty$ yields the infinite-horizon bound.
+
+\emph{(4b-ii)} For any valid history-adaptive $\pi'$, one-step expansion gives $\E_{\pi'}[(\cT h)(s_t, a_t)] = \E_{\pi'}[h(s_t)] - \delta \E_{\pi'}[h(s_{t+1})]$, telescoping to $J_T(\pi' \mid s_0, \cT h) = h(s_0) - \delta^T \E_{\pi'}[h(s_T)] \to h(s_0)$ as $T \to \infty$. By linearity of summable series, $J(\pi' \mid s_0, r_P) = \sum_{i \in N} \lambda_i J(\pi' \mid s_0, r_i) + h(s_0)$. Subtracting $\pi' = \pi_0$ from $\pi' = \pi$ cancels $h(s_0)$ identically, giving $\Delta_P = \sum_{i \in N} \lambda_i \Delta_i$, and the weighted-sum lemma yields $\Delta_P \ge 0$ whenever $\mathsf{HasEtaTransfer}(N, \Delta, \eta)$ holds.
+
+\emph{(4b-iii)} On \id{mdpParadox1}, let $\pi_{\mathrm{dev}}$ be the stationary policy placing probability $\frac{1}{2}$ on $e_1$ and $\frac{1}{2}$ on $e_2$. Because there is a single state, any stationary policy $q$ achieves $J(q \mid s_0, r) = \frac{1}{1-\delta}\sum_a q(a) r(a)$, yielding exact shifts $\Delta_P = -\frac{1}{3(1-\delta)} < 0$, $\Delta_0 = \Delta_1 = -\frac{1}{3(1-\delta)}$, and $\Delta_2 = \frac{M}{3(1-\delta)}$. Define $T_{2, 0} = T_{2, 1} = c$ and all other entries $0$. When $\eta M = 2$, choose $c = \frac{1/3}{\eta(1 - \delta)} > 0$: reviewers $0, 1$ net $-\frac{1}{3(1-\delta)} + \eta c = 0$, and reviewer $2$ nets $\frac{M}{3(1-\delta)} - 2c = \frac{\eta M - 2}{3\eta(1-\delta)} = 0$. When $M > 2$ and $\eta M > 2$, set $\epsilon := \frac{\eta M - 2}{12} > 0$ and $c := \frac{1/3 + \epsilon}{\eta(1 - \delta)} > 0$: reviewers $0, 1$ net $\frac{\epsilon}{1 - \delta} > 0$, and reviewer $2$ nets $\frac{\eta M - 2 - 6\epsilon}{3\eta(1 - \delta)} = \frac{\eta M - 2}{6\eta(1 - \delta)} > 0$.
+\end{proof}
+
+\subsection{Constructive extremal realizability and non-vacuity suite}\label{subsec:nv}
+
+\begin{theorem}[Constructive non-vacuity witnesses $\mathrm{NV1}$--$\mathrm{NV5}$; \id{NVSuite\_Prop}]\label{thm:nv}
+All hypotheses of Theorems~\ref{thm:main1}--\ref{thm:main4} are simultaneously realized by exact rational finite instances summarized in Table~\ref{tab:nv}, verified directly in the Lean~4.36.0 kernel (\id{CollusionAuth/Witnesses.lean}).
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{6.6cm}>{\raggedright\arraybackslash}p{2.7cm}@{}}
+\toprule
+ID & Instance parameters & Exact kernel-verified quantities & Target theorem \\
+\midrule
+$\mathrm{NV1}$ & $M = 4$; $\eta = \frac{1}{3}, \frac{1}{2}$; $g_1 = 5, g_2 = \frac{1}{2}$ & Sound at $\eta = \frac{1}{3}$, unsound at $\eta = \frac{1}{2}$; $\tau_2^\star = \frac{7}{6}, \tau_1^\star = \frac{7}{2}$ & Thm.~\ref{thm:main1}(1b, 1c) \\
+$\mathrm{NV2}$ & $n = 4, k = 1, \eta = \frac{1}{2}$; $\delta = \frac{1}{100}$ & $Y^\star = \frac{15}{4} < 4 = f(1) = f(3)$; veto gaps $\Phi = \frac{99}{100}, \frac{49}{100} > 0$ & Thm.~\ref{thm:main2}(2a--2c) \\
+$\mathrm{NV3}$ & $n = 3, k = 1$; $x = \pm 2$; $\tau \in \{1, 2, \frac{5}{2}, \frac{31}{10}\}$ & Extortion $q^\star = \frac{3}{4}$; $\tau = 2$ pure NE; $\tau = \frac{5}{2}$ gap; $\tau = \frac{31}{10}$ affine & Thm.~\ref{thm:main3}(3c) \\
+$\mathrm{NV4}$ & $v = 1, p = \frac{1}{2}, \delta = \frac{4}{5}, w = 2$ & $\Fact = 2 < \Fpass = \frac{18}{7} < \Fpv = \frac{18}{5} < \Fend = \frac{9}{2} < \Fnorev = 6$ & Thm.~\ref{thm:main4}(4a) \\
+$\mathrm{NV5}$ & 2-state MDP ($\delta = \frac{4}{5}$); 1-state ($M = 4, \delta = \eta = \frac{3}{4}$) & Shaping return $\frac{7}{3}$; $\Delta_P = -\frac{4}{3}$, post-gains $[\frac{1}{6}, \frac{1}{6}, \frac{4}{3}]$ & Thm.~\ref{thm:main4}(4b) \\
+\bottomrule
+\end{tabular}
+\caption{Summary of exact rational non-vacuity witnesses $\mathrm{NV1}$--$\mathrm{NV5}$ proved in \id{CollusionAuth/Witnesses.lean} and cross-checked in the pure-stdlib Zero-Float Python verification suite (\id{verify/verify\_collusion\_auth.py}).}
+\label{tab:nv}
+\end{table}
+
+\begin{proof}
+Each witness is verified by exact rational arithmetic directly from Theorems~\ref{thm:main1}--\ref{thm:main4}:
+for $\mathrm{NV1}$, $4 \cdot \frac{1}{3} = \frac{4}{3} < 2$ vs.\ $4 \cdot \frac{1}{2} = 2$ and $\frac{1}{3}\cdot 5 - \frac{1}{2} = \frac{7}{6}$ vs.\ $5 - \frac{3}{2} = \frac{7}{2}$;
+for $\mathrm{NV2}$, $f_{4,1,1/2}(1) = 4$, $f_{4,1,1/2}(2) = \frac{15}{4}$, $f_{4,1,1/2}(3) = 4$, and at $\delta = \frac{1}{100}$ the grand coalition attains $\Phi_{1/2} = \frac{99}{100}$ (\id{veto1Of3Rule}) and $\frac{49}{100}$ (\id{veto2Of3Rule});
+for $\mathrm{NV3}$, $\frac{3 \cdot 2}{3 \cdot 2 + 2 \cdot 1} = \frac{3}{4}$ and $2 < \frac{5}{2} \le 3 < \frac{31}{10}$;
+for $\mathrm{NV4}$, $A(2, \frac{4}{5}) = \frac{9}{5}$ and $B(2, \frac{1}{2}, \frac{4}{5}) = \frac{7}{5}$ give $2 < \frac{18}{7} < \frac{18}{5} < \frac{9}{2} < 6$;
+and for $\mathrm{NV5}$, \id{mdpWitness2} has stochastic transitions and potential-shaping return $h(0) = \frac{7}{3}$ for every valid policy (with baseline Bellman value $V^0_P = (\frac{115}{14}, \frac{45}{7})$), while on \id{mdpParadox1}$(\frac{3}{4})$ at $M = 4, \eta = \frac{3}{4}$, $\Delta_P = -\frac{4}{3}$, $\Delta = (-\frac{4}{3}, -\frac{4}{3}, \frac{16}{3})$, and setting $T_{2, 0} = T_{2, 1} = 2$ yields strictly positive post-transfer gains $(-\frac{4}{3} + \frac{3}{2}, -\frac{4}{3} + \frac{3}{2}, \frac{16}{3} - 4) = (\frac{1}{6}, \frac{1}{6}, \frac{4}{3})$ (equivalently, the balanced choice $T_{2,0} = T_{2,1} = \frac{20}{9}$ yields $(\frac{1}{3}, \frac{1}{3}, \frac{8}{9})$).
+\end{proof}
+
+\section{Formal Verification, Scope Boundaries, and Methodology Disclosure}\label{sec:formal}
+
+\subsection{Lean 4.36.0 + Mathlib4 architecture and exact Python verification}
+
+All definitions and theorems are formally verified in Lean~4.36.0 against pinned Mathlib4 \id{v4.36.0} (\id{fc4f59e577feb1a4956671bc04ac18aaaf8cd842}) inside the standalone package \id{CollusionAuth}, organized into 9 strictly acyclic Lean~4.36 \id{module}-header declaration modules plus a 22-line thin root barrel (\id{CollusionAuth.lean}, 7,327 total lines, 140 source / 147 kernel theorems, 535 total kernel declarations, zero \id{sorry}, zero custom axioms, zero \id{native\_decide}, zero \id{maxHeartbeats} overrides, zero compiler warnings).
+Every definition and top-level specification (\id{FoundationSpec\_Prop}, \id{MainTheorem1\_Prop}--\id{MainTheorem4\_Prop}, \id{NVSuite\_Prop}) is isolated in the single proof-free Mathlib-only file \id{CollusionAuth/Statement.lean} (982 lines, 55,815 bytes, 6 explicit public Mathlib imports, 0 user theorems) and discharged verbatim in \id{CollusionAuth/Master.lean}.
+
+Independent mechanical auditing is enforced by: (i) fail-closed \id{scripts/check\_axioms.lean} checking Tier~0 standalone \id{.olean} isolation of \id{CollusionAuth.Statement}, Tier~1a/1b computability across 78 exported definitions (72 under standard three axioms, 6 strictly choice-free inside \id{[propext, Quot.sound]}), Tier~2 across 75 principal theorems spanning all 8 proof modules strictly inside \id{[propext, Classical.choice, Quot.sound]}, and Tier~3 extended static source guards across all 11 non-exempt \id{.lean} files (zero compiler overrides, zero \id{partial}/\id{initialize}/\id{run\_cmd}/\id{IO.}/\id{Lean.Elab}/\id{opaque}/\id{macro}/\id{syntax}); (ii) machine-checked \id{scripts/specification\_checks.lean} (zero \id{IO.}); (iii) sequential independent kernel replay via \id{lake env leanchecker -v} across all 9 declaration modules; and (iv) a 100\% pure Python~3.10+ standard-library Zero-Float verification suite (\id{verify/verify\_collusion\_auth.py}, \id{verify/test\_verify.py}, \id{max\_abs\_error = "0"}, zero external runtime dependencies; \id{pytest} optional test runner). During preliminary hypothesis discovery (not shipped as proof evidence), exploratory exact rational LP/Farkas scripts were used solely for candidate-parameter search prior to exact verification.
+
+\subsection{Explicit scope critiques and five open boundaries}
+
+To avoid overclaiming, we explicitly preserve two structural scope critiques together with five open boundaries:
+
+\subsubsection*{Preserved scope critiques}
+First, Theorem~\ref{thm:main2}'s exact three-regime optimal staking characterization $Y^\star(n, k, \eta)$ and universal $S_n$-symmetrization failure assume symmetric $(n - k)$-of-$n$ committees with homogeneous positive reviewer harm gain $v > 0$; for arbitrary asymmetric weighted rules and heterogeneous mixed-sign gains $x_i$, Theorem~\ref{thm:main2} supplies blocking-set upper bounds and the strict \id{veto1Of3Rule}/\id{veto2Of3Rule} separation rather than a tight closed-form minimum.
+Second, Theorem~\ref{thm:main3} analyzes mediated $\IRCP$ cartels without monetary side transfers, whereas Theorems~\ref{thm:main1}, \ref{thm:main2}, and~\ref{thm:main4}(b) analyze $\eta$-transfer coalitions without mediated punishment threats; the joint regime combining imperfect monetary bribes with mediated punishment remains unmodeled.
+
+\subsubsection*{Five open boundaries preserved}
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \emph{Asymmetric weighted rules and heterogeneous signed gains under $\eta \in (0, 1)$:} Exact characterization of the minimum total stake for arbitrary asymmetric weighted authorization rules and mixed-sign gains $x_i$ beyond the universal blocking-set upper bound remains open.
+  \item \emph{Unified $(\eta, \IRCP)$ transferable-mediator cartels:} Exact harm ceilings and enforcement thresholds for cartels that simultaneously deploy imperfect monetary $\eta$-transfers and mediated punishment threats remain open.
+  \item \emph{Multi-principal or endogenous-budget dynamic tracing games:} Extending the four-step dynamic chain to multiple competing principals or endogenous audit-budget allocation under partial observability of side-transfer graphs remains open.
+  \item \emph{Continuous action spaces and nonlinear risk-averse utilities:} Extending the $\eta$-cone condition-number duality and $\IRCP$ cartel ceiling beyond finite discrete domains and linear risk-neutral utilities remains open.
+  \item \emph{Cryptographic instantiation of accountable slashing and tracing probability $p$:} Concrete cryptographic commitment, tracing, and stake-slashing mechanisms realizing the exogenous tracing hazard $p$ remain future work.
+\end{enumerate}
+
+\subsection{AI-assistance and methodology disclosure}
+
+In the spirit of full scientific transparency, proof exploration, exact Python verification coding, Lean~4 formalization, and manuscript drafting were predominantly AI-assisted using Google Antigravity under the author's direction. The human author directed problem selection, model minimalism and canonical-anchor fidelity auditing of \id{CollusionAuth/Statement.lean} against rendered PDFs of~\cite{collina2026,lin2026,sandomirskiy2026}, prior-art attribution separating classical foundations, and explicit preservation of Lean-vs-prose conventions and all five open boundaries. Every mathematical claim in this paper is independently machine-checked by the Lean~4.36.0 kernel against pinned Mathlib4 \id{v4.36.0}.
+
+\begin{thebibliography}{99}\small
+
+\bibitem{aumann1959}
+R.~J.~Aumann.
+\newblock Acceptable points in general cooperative $n$-person games.
+\newblock In \emph{Contributions to the Theory of Games, Vol.~IV}, Annals of Mathematics Studies 40, pp.~287--324. Princeton University Press, 1959.
+
+\bibitem{aumann1974}
+R.~J.~Aumann.
+\newblock Subjectivity and correlation in randomized strategies.
+\newblock \emph{Journal of Mathematical Economics}, 1(1):67--96, 1974.
+
+\bibitem{becker1968}
+G.~S.~Becker.
+\newblock Crime and punishment: An economic approach.
+\newblock \emph{Journal of Political Economy}, 76(2):169--217, 1968.
+
+\bibitem{bernheim1987}
+B.~D.~Bernheim, B.~Peleg, and M.~D.~Whinston.
+\newblock Coalition-proof Nash equilibria I: Concepts.
+\newblock \emph{Journal of Economic Theory}, 42(1):1--12, 1987.
+
+\bibitem{collina2026}
+N.~Collina, S.~Goel, A.~Roth, and S.~B.~Sengupta.
+\newblock Delegating authorization to misaligned agents: Coalitional alignment and safe control.
+\newblock Preprint, rev.\ Nov.\ 2026. \texttt{arXiv:2609.15803v2}.
+
+\bibitem{demoura2021}
+L.~de~Moura and S.~Ullrich.
+\newblock The Lean~4 theorem prover and programming language.
+\newblock In \emph{Automated Deduction -- CADE~28}, LNCS 12699, pp.~625--635, 2021.
+
+\bibitem{farkas1902}
+J.~Farkas.
+\newblock Theorie der einfachen Ungleichungen.
+\newblock \emph{Journal f\"ur die reine und angewandte Mathematik}, 124:1--27, 1902.
+
+\bibitem{forges1986}
+F.~Forges.
+\newblock An approach to communication equilibria.
+\newblock \emph{Econometrica}, 54(6):1375--1385, 1986.
+
+\bibitem{hannan1957}
+J.~Hannan.
+\newblock Approximation to Bayes risk in repeated play.
+\newblock In \emph{Contributions to the Theory of Games, Vol.~III}, Annals of Mathematics Studies 39, pp.~97--139. Princeton University Press, 1957.
+
+\bibitem{holmstrom1977}
+B.~Holmstr\"om.
+\newblock \emph{On Incentives and Control in Organizations}.
+\newblock PhD thesis, Stanford University, 1977.
+
+\bibitem{kakade2002}
+S.~Kakade and J.~Langford.
+\newblock Approximately optimal approximate reinforcement learning.
+\newblock In \emph{Proc.\ 19th International Conference on Machine Learning (ICML)}, pp.~267--274, 2002.
+
+\bibitem{lee2026contracts}
+Y.-J.~Lee.
+\newblock Audited multitask contracts under verification bottlenecks: Phase transitions, adaptivity separations, and complexity dichotomies.
+\newblock Zenodo Preprint, Dec.\ 2026. \texttt{doi:10.5281/zenodo.25028336}.
+
+\bibitem{lee2026oversight}
+Y.-J.~Lee.
+\newblock Fault-tolerant scalable oversight: Exact minimax thresholds, sycophancy phase transitions, and complexity boundaries in prover--verifier and debate games.
+\newblock Zenodo Preprint, Dec.\ 2026. \texttt{doi:10.5281/zenodo.25069274}.
+
+\bibitem{lee2026refresh}
+Y.-J.~Lee.
+\newblock Refresh-scheduled and chain-of-thought transformers: Unconditional multi-layer CoT lower bounds, exact schedule optimality, and verification--generation phase transitions.
+\newblock Zenodo Preprint, Dec.\ 2026. \texttt{doi:10.5281/zenodo.25143843}.
+
+\bibitem{lee2026selective}
+Y.-J.~Lee.
+\newblock Certifiable black-box selective evaluation: Closing the evaluator-mismatch interactive gap, robust feasibility polytopes, and even--odd self-correction phase transitions.
+\newblock Zenodo Preprint, Dec.\ 2026. \texttt{doi:10.5281/zenodo.25205775}.
+
+\bibitem{lin2026}
+T.~Lin, S.~Yu, R.~Lai, and H.~Zhang.
+\newblock When one leak pays forever: Context binding and the price of deterring collusion.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2026. \texttt{arXiv:2609.36667v2}.
+
+\bibitem{mathlib2020}
+The mathlib Community.
+\newblock The Lean mathematical library.
+\newblock In \emph{Proc.\ 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP~2020)}, pp.~367--381, 2020.
+
+\bibitem{motzkin1936}
+T.~S.~Motzkin.
+\newblock \emph{Beitr\"age zur Theorie der linearen Ungleichungen}.
+\newblock PhD thesis, Universit\"at Basel, 1936.
+
+\bibitem{moulin1978}
+H.~Moulin and J.-P.~Vial.
+\newblock Strategically zero-sum games: The class of games whose completely mixed equilibria cannot be improved upon.
+\newblock \emph{International Journal of Game Theory}, 7:201--221, 1978.
+
+\bibitem{myerson1982}
+R.~B.~Myerson.
+\newblock Optimal coordination mechanisms in generalized principal--agent problems.
+\newblock \emph{Journal of Mathematical Economics}, 10(1):67--81, 1982.
+
+\bibitem{myerson1991}
+R.~B.~Myerson.
+\newblock \emph{Game Theory: Analysis of Conflict}.
+\newblock Harvard University Press, 1991.
+
+\bibitem{ng1999}
+A.~Y.~Ng, D.~Harada, and S.~Russell.
+\newblock Policy invariance under reward transformations: Theory and application to reward shaping.
+\newblock In \emph{Proc.\ 16th International Conference on Machine Learning (ICML)}, pp.~278--287, 1999.
+
+\bibitem{nisan2007}
+N.~Nisan, T.~Roughgarden, \'E.~Tardos, and V.~V.~Vazirani, editors.
+\newblock \emph{Algorithmic Game Theory}.
+\newblock Cambridge University Press, 2007.
+
+\bibitem{peleg2007}
+B.~Peleg and P.~Sudh\"olter.
+\newblock \emph{Introduction to the Theory of Cooperative Games}.
+\newblock Springer, 2nd edition, 2007.
+
+\bibitem{puterman1994}
+M.~L.~Puterman.
+\newblock \emph{Markov Decision Processes: Discrete Stochastic Dynamic Programming}.
+\newblock Wiley, 1994.
+
+\bibitem{roughgarden2016}
+T.~Roughgarden.
+\newblock \emph{Twenty Lectures on Algorithmic Game Theory}.
+\newblock Cambridge University Press, 2016.
+
+\bibitem{sandomirskiy2026}
+F.~Sandomirskiy and B.~Wincelberg.
+\newblock Delegation in strategic environments and equilibrium uniqueness.
+\newblock Preprint, Feb.\ 2026. \texttt{arXiv:2602.21470v1}.
+
+\bibitem{schrijver1986}
+A.~Schrijver.
+\newblock \emph{Theory of Linear and Integer Programming}.
+\newblock Wiley, 1986.
+
+\bibitem{ziegler1995}
+G.~M.~Ziegler.
+\newblock \emph{Lectures on Polytopes}.
+\newblock Springer, 1995.
+
+\end{thebibliography}
+
+\end{document}

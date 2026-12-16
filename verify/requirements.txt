@@ -1,0 +1,6 @@
+# Zero external runtime dependencies: verify/verify_collusion_auth.py uses
+# 100% Python 3.10+ standard library only under strict Zero-Float exact
+# arithmetic (fractions.Fraction and arbitrary-precision integers, max_abs_error = "0").
+#
+# Optional test runner for verify/test_verify.py:
+pytest>=7.0

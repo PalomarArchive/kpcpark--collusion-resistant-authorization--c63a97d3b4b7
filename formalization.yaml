@@ -1,0 +1,147 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+project:
+  name: "collusion-resistant-authorization"
+  description: "Standalone original theory and Lean 4.36.0 + Mathlib4 formalization of Auditable Collusion-Resistant Delegated Authorization, conservatively unifying and extending Collina-Goel-Roth-Sengupta (arXiv:2609.15803v2), Lin-Yu-Lai-Zhang (NeurIPS 2026, arXiv:2609.36667v2, directly solving Section 8 Open Problem 4 on imperfect transfers and Section 7 non-terminal persistence), and Sandomirskiy-Wincelberg (arXiv:2602.21470v1) via three free parameters (eta, p, w): exact bilateral transfer-matrix equivalence and pure algebraic Fourier-Motzkin condition-number conical cover IFF (eta*Lambda <= lambda_i <= Lambda) with endogenous stake duality, 1/eta reluctant-reviewer slashing amplification, and the 3-outcome Non-Monotonicity Paradox (eta*(N) = 2/M -> 0); exact min-total-stake Y*(n, k, eta), all-winning equivalence, squared AM-GM lower bound, delta-tight r-core hostage realizability, seamless 3-regime phase transition, general proper monotone blocking-set bounds with strict minimal-vs-all-winning gap on veto1_1of3 and veto1_2of3, and universal non-convexity / S_n symmetrization failure across eta in [0, (n-k-1)/(n-1)); mediated equilibrium hierarchy NE <= CE <= CCE <= IRCP under Variant I/II accountable auditing with unaudited IRCP = NE equivalence, infinitesimal CCE jump and A3 Thm. 4.1 strategic enforcement, pure = mixed = correlated maximin collapse, division-free IRCP cartel ceiling with attainment, extortion floor, and sharp tau = x vs. (n/(n-k))-multiplier rotating-scapegoat separation with A3 Thm. 3.1 affine enforcement; non-terminal Bellman 4-step dynamic separation chain fAct < fPass < fPV < fEnd and fPass < fNoRev with algebraic delta^w convergence rate, statewise all-winning discounted MDP eta-collusion lifting, potential-shaping invariance, 1-state 4-action MDP A1 Cor. 7 unanimity breakdown (M > 2), and five kernel-verified non-vacuity witnesses NV1-NV5."
+  authors: ["Yoon-Jong Lee"]
+  responsible_maintainers: ["Yoon-Jong Lee"]
+  license: "MIT"
+sources:
+  - title: "Auditable Collusion-Resistant Delegated Authorization: Imperfect-Transfer Cones, Non-Convex Staking Phase Transitions, and Mediated-Equilibrium Separation"
+    authors: ["Yoon-Jong Lee"]
+    id: "doi:10.5281/zenodo.25260759"
+    type: "original-proof"
+    relationship: "formalizes"
+    note: "Standalone original manuscript (paper/Main.tex) and Lean 4.36.0 + Mathlib4 formalization; archival Zenodo release v1.0.0 (Version DOI: 10.5281/zenodo.25260759; Concept DOI: 10.5281/zenodo.25260758; GitHub tag v1.0.0 at https://github.com/kpcpark/collusion-resistant-authorization/releases/tag/v1.0.0). All headline theorem specifications are isolated in proof-free CollusionAuth/Statement.lean (982 lines, 55,815 bytes, 6 explicit public Mathlib-only imports, SHA-256 fcd42d3dea1549013134a0b0cbb628e07c005e06ba704edfb212e8ce18651be8) and proved verbatim in CollusionAuth/Master.lean."
+    license: "MIT"
+  - title: "Delegating Authorization to Misaligned Agents: Coalitional Alignment and Safe Control"
+    authors: ["Natalie Collina", "Surbhi Goel", "Aaron Roth", "Sikata Bela Sengupta"]
+    id: "arXiv:2609.15803v2"
+    type: "preprint"
+    location: "Definitions 2.1-2.9, Theorems 1-4, Corollaries 1-7, Propositions 1-3, Appendix A Theorem 5, Appendix B Definition B.1, Theorem 6, and Proposition 6"
+    relationship: "background"
+    note: "Canonical Anchor A1 establishing conical coverage soundness at eta = 0, p = 0 (Thms. 1 and 5), MDP lifting (Thms. 2 and 6), mixed-NE veto coverage (Prop. 6), unanimity NE safety (Cor. 7), and k >= 1 unsafe NE (Prop. 3). Our work generalizes A1 to arbitrary imperfect side-transfer efficiency eta in [0, 1], accountable auditing p in [0, 1], and mediated equilibria (CCE and IRCP), proving the 2/M non-monotonicity paradox and the 1-state MDP breakdown of Cor. 7 for M > 2."
+    author_endorsement: "not-contacted"
+  - title: "When One Leak Pays Forever: Context Binding and the Price of Deterring Collusion"
+    authors: ["Tingyi Lin", "Shawn Yu", "Ruoran Lai", "Huanxi Zhang"]
+    id: "arXiv:2609.36667v2"
+    type: "conference-paper"
+    location: "NeurIPS 2026, Definitions 3.1-3.7, Theorems 4.1 and 4.5, Corollaries 4.7-4.9, Section 7 (non-terminal persistence), Section 8 Open Problems 1 and 4, and Corollary B.1"
+    relationship: "other"
+    note: "Canonical Anchor A2 analyzing frictionless transferable-utility (eta = 1) collusion deterrence under terminal single leaks and explicitly posing Section 8 Open Problem 4 (imperfect side transfers), Open Problem 1 (endogenous values), and Section 7 non-terminal persistence. Main Theorems 1, 2, and 4a directly resolve Open Problem 4 and Section 7 via the 3-regime non-convex staking phase transition, S_n symmetrization failure, and 4-step non-terminal Bellman chain."
+    author_endorsement: "not-contacted"
+  - title: "Delegation in Strategic Environments and Equilibrium Uniqueness"
+    authors: ["Fedor Sandomirskiy", "Ben Wincelberg"]
+    id: "arXiv:2602.21470v1"
+    type: "preprint"
+    location: "Section 2 (NE <= CE <= CCE <= IRCP), Definition 3.1, Lemma 3.1, Theorem 3.1 (affine enforcement), Lemma 4.1, Theorem 4.1, and Equation (4.1) (strategic enforcement)"
+    relationship: "other"
+    note: "Canonical Anchor A3 characterizing equilibrium uniqueness under CCE and IRCP in abstract normal-form games. Main Theorem 3 instantiates A3 on proper monotone auditable voting games, proving pure = mixed = correlated maximin collapse, an exact division-free quantitative IRCP harm ceiling when IRCP is non-unique, extortion floors, and the exact n/(n - k) rotating-scapegoat separation between A3 Thm. 4.1 and Thm. 3.1."
+    author_endorsement: "not-contacted"
+related_formalizations:
+  - id: "doi:10.5281/zenodo.25028336"
+    relationship: "independent"
+    note: "Companion standalone Lean 4 formalization of audited multi-task delegation contracts, analyzing principal-agent auditing bottlenecks independently of the multi-agent coalitional authorization and collusion-resistance model formalized here."
+  - id: "doi:10.5281/zenodo.25069274"
+    relationship: "independent"
+    note: "Companion standalone Lean 4 formalization of fault-tolerant scalable oversight and debate under imperfect judges, complementary to the delegated authorization and mediated-cartel boundaries formalized here."
+  - id: "doi:10.5281/zenodo.25143843"
+    relationship: "independent"
+    note: "Companion standalone Lean 4 formalization of refresh-scheduled and chain-of-thought Transformer expressivity and verification bounds."
+  - id: "doi:10.5281/zenodo.25205775"
+    relationship: "independent"
+    note: "Companion standalone Lean 4 formalization of certifiable black-box selective evaluation under evaluator mismatch and test-set contamination."
+classification:
+  arxiv: ["cs.GT", "cs.CC", "cs.AI", "econ.TH"]
+  msc2020: ["91A12", "91A40", "91B03", "90C40", "68Q17"]
+status:
+  scope: "Complete proof of all six top-level specifications and master theorems in CollusionAuth/Statement.lean (pinned Lean 4.36.0 + Mathlib4 v4.36.0 rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842, 9 acyclic Lean 4.36 module-header declaration modules + thin root barrel, 0 sorry, 0 custom axioms, verified by scripts/check_axioms.lean, scripts/specification_checks.lean, and sequential lake env leanchecker -v)."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "CollusionAuth.foundationSpec"
+      file: "CollusionAuth/Master.lean"
+      specification: "CollusionAuth.FoundationSpec_Prop (CollusionAuth/Statement.lean)"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+    - declaration: "CollusionAuth.mainTheorem1"
+      file: "CollusionAuth/Master.lean"
+      specification: "CollusionAuth.MainTheorem1_Prop (CollusionAuth/Statement.lean)"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+    - declaration: "CollusionAuth.mainTheorem2"
+      file: "CollusionAuth/Master.lean"
+      specification: "CollusionAuth.MainTheorem2_Prop (CollusionAuth/Statement.lean)"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+    - declaration: "CollusionAuth.mainTheorem3"
+      file: "CollusionAuth/Master.lean"
+      specification: "CollusionAuth.MainTheorem3_Prop (CollusionAuth/Statement.lean)"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+    - declaration: "CollusionAuth.mainTheorem4"
+      file: "CollusionAuth/Master.lean"
+      specification: "CollusionAuth.MainTheorem4_Prop (CollusionAuth/Statement.lean)"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+    - declaration: "CollusionAuth.nvSuite"
+      file: "CollusionAuth/Master.lean"
+      specification: "CollusionAuth.NVSuite_Prop (CollusionAuth/Statement.lean)"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+    - declaration: "CollusionAuth.collusionAuthMaster"
+      file: "CollusionAuth/Master.lean"
+      specification: "Conjunction of FoundationSpec_Prop, MainTheorem1_Prop through MainTheorem4_Prop, and NVSuite_Prop (CollusionAuth/Statement.lean)"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+    - declaration: "CollusionAuth.collusionAuth_universal_summary"
+      file: "CollusionAuth/Master.lean"
+      specification: "Universal summary projecting eta-collusion cover IFF, non-convex symmetrization failure, n/(n-k) rotating-scapegoat IRCP threshold, and 4-step dynamic separation chain"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+automation:
+  methods:
+    - method: "agent"
+      framework: "Google Antigravity"
+      tool_setup: "Human-directed proof exploration, Lean 4.36.0 formalization, pure-stdlib Zero-Float Python verification, and manuscript drafting under human soundness and specification control."
+  notes: "The human author directed problem selection, model minimalism and canonical-anchor fidelity auditing of CollusionAuth/Statement.lean against rendered PDFs of arXiv:2609.15803v2, arXiv:2609.36667v2, and arXiv:2602.21470v1, prior-art attribution separating classical tools (Farkas, Fourier-Motzkin, Becker, Aumann, Hannan/Moulin-Vial, Myerson, Kakade-Langford, and Ng-Harada-Russell), and explicit preservation of scope and all five open boundaries."
+fidelity:
+  divergences: "CollusionAuth/Statement.lean conservatively unifies and extends A1/A2/A3 with three free parameters (eta, p, w) over finite discrete domains. Three transparent specification conventions documented in REVIEW_GUIDE.md Section 5: (m1) MainTheorem3_Prop clause (3b) formalizes infinitesimal CCE safety jump and Variant II strategic enforcement specifically for A1-sound harmful profiles (every winning W contains some i with x_i <= 0) with tau_i > 0, while the positive-gain regime 0 < x_i < tau_i is handled separately in (3c-iii); (n1) HasAffineEnforcement uses IsPureGuaranteed rather than IsMixedGuaranteed, which is completely sound for A3 Lemma 3.1 sufficiency and exact on payoffVarII by maximin collapse (3c-i) while general normal-form A3 Thm. 3.1 uses mixed maximin; (n2) (4b-i) bounds discountedReturn(pi) - V0P directly under IsBellmanValue(mdp, pi0, rP, V0P) (with V0P = discountedReturn(markovToHist pi0) as an immediate one-line corollary) and (4b-iii)'s eta = 0 soundness link follows from (1c) + (4b-ii). All five open boundaries—including asymmetric weighted rules with heterogeneous signed gains and unified (eta, IRCP) transferable-mediator cartels—are explicitly preserved. Preliminary exploratory rational LP/Farkas scripts were used solely for candidate-parameter discovery prior to exact verification and are not shipped as proof evidence."
+review:
+  status: "self-assessed"
+  reviewers: ["Yoon-Jong Lee"]
+  notes: "Self-assessed human specification review against A1/A2/A3 (REVIEW_GUIDE.md), automated fail-closed Tier 0/1a/1b/2/3 axiom, computability, and extended meta/IO/partial source checks (scripts/check_axioms.lean), machine-checked specification sanity checks (scripts/specification_checks.lean, zero IO), sequential lake env leanchecker -v replay across all 9 declaration modules, and pure-stdlib Zero-Float exact Python verification (verify/test_verify.py). Not externally peer-reviewed."
+alignment:
+  namespace: "CollusionAuth"
+  statement_file: "CollusionAuth/Statement.lean"
+  master_file: "CollusionAuth/Master.lean"
+  statements:
+    - source: "FoundationSpec: Pure algebraic Fourier-Motzkin Strong Farkas duality and exact recovery of Canonical Anchors A1 (Thms. 1, 5), A2 (Thms. 4.1, 4.5, Cors. 4.8-4.9, B.1), and A3 (NE <= CE <= CCE <= IRCP, Lems. 3.1, 4.1)"
+      lean: "CollusionAuth.FoundationSpec_Prop / CollusionAuth.foundationSpec"
+      module: "CollusionAuth/Master.lean"
+      status: "proved"
+    - source: "Main Theorem 1: Bilateral eta-transfer matrix IFF, condition-number conical cover & stake duality IFF, one-way A2 Cor. 4.9 recovery, 1/eta slashing amplification, and 3-outcome Non-Monotonicity Paradox"
+      lean: "CollusionAuth.MainTheorem1_Prop / CollusionAuth.mainTheorem1"
+      module: "CollusionAuth/Master.lean"
+      status: "proved"
+    - source: "Main Theorem 2: Exact min-total-stake Y*, all-winning equivalence, squared AM-GM, delta-tight r-core, seamless 3-regime phase transition, weighted veto minimal-vs-all gap, and universal S_n symmetrization failure (solving A2 OP#4)"
+      lean: "CollusionAuth.MainTheorem2_Prop / CollusionAuth.mainTheorem2"
+      module: "CollusionAuth/Master.lean"
+      status: "proved"
+    - source: "Main Theorem 3: Unaudited IRCP = NE equivalence, infinitesimal CCE jump & A3 Thm. 4.1 strategic enforcement, maximin collapse, division-free IRCP cartel ceiling with attainment, extortion floor, and n/(n-k) rotating-scapegoat separation with A3 Thm. 3.1 affine enforcement"
+      lean: "CollusionAuth.MainTheorem3_Prop / CollusionAuth.mainTheorem3"
+      module: "CollusionAuth/Master.lean"
+      status: "proved"
+    - source: "Main Theorem 4a-4b: Non-terminal Bellman 4-step dynamic separation chain with delta^w rate (solving A2 Sec. 7), statewise all-winning discounted MDP eta-collusion lifting, potential-shaping invariance, and 1-state MDP A1 Cor. 7 unanimity breakdown (M > 2)"
+      lean: "CollusionAuth.MainTheorem4_Prop / CollusionAuth.mainTheorem4"
+      module: "CollusionAuth/Master.lean"
+      status: "proved"
+    - source: "Main Theorem 4c (NV1-NV5): Concrete kernel-verified rational extremal realizability and non-vacuity witnesses across all four headline theorems"
+      lean: "CollusionAuth.NVSuite_Prop / CollusionAuth.nvSuite"
+      module: "CollusionAuth/Master.lean"
+      status: "proved"
+    - source: "Master conjunction and universal summary across all six top-level specifications"
+      lean: "CollusionAuth.collusionAuthMaster / CollusionAuth.collusionAuth_universal_summary"
+      module: "CollusionAuth/Master.lean"
+      status: "proved"
