@@ -11,7 +11,7 @@ sources:
     authors: ["Yoon-Jong Lee"]
     id: "doi:10.5281/zenodo.25260759"
     type: "original-proof"
-    relationship: "formalizes"
+    relationship: "other"
     note: "Standalone original manuscript (paper/Main.tex) and Lean 4.36.0 + Mathlib4 formalization; archival Zenodo release v1.0.0 (Version DOI: 10.5281/zenodo.25260759; Concept DOI: 10.5281/zenodo.25260758; GitHub tag v1.0.0 at https://github.com/kpcpark/collusion-resistant-authorization/releases/tag/v1.0.0). All headline theorem specifications are isolated in proof-free CollusionAuth/Statement.lean (982 lines, 55,815 bytes, 6 explicit public Mathlib-only imports, SHA-256 fcd42d3dea1549013134a0b0cbb628e07c005e06ba704edfb212e8ce18651be8) and proved verbatim in CollusionAuth/Master.lean."
     license: "MIT"
   - title: "Delegating Authorization to Misaligned Agents: Coalitional Alignment and Safe Control"
