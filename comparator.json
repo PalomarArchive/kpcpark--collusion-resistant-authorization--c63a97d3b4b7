@@ -1,0 +1,20 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "CollusionAuth.foundationSpec",
+    "CollusionAuth.mainTheorem1",
+    "CollusionAuth.mainTheorem2",
+    "CollusionAuth.mainTheorem3",
+    "CollusionAuth.mainTheorem4",
+    "CollusionAuth.nvSuite",
+    "CollusionAuth.collusionAuthMaster",
+    "CollusionAuth.collusionAuth_universal_summary"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}
