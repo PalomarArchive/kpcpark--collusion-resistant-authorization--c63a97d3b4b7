@@ -220,7 +220,8 @@ noncomputable def minCoreAux (n k : ℕ) (η : ℝ) : ℕ → ℝ
   | 1 => fCore n k 1 η
   | r + 2 => min (minCoreAux n k η (r + 1)) (fCore n k (r + 2) η)
 
-/-- Optimal normalized total stake `Y⋆(n, k, η) = min_{1 ≤ r ≤ n - k} f_{n,k,η}(r)`. -/
+/-- Exact strict-deterrence normalized total-stake infimum `Y⋆(n, k, η) = min_{1 ≤ r ≤ n - k} f_{n,k,η}(r)`
+(every strictly deterring profile obeys `Y⋆ < ∑ y_i`, approached by `rCoreProfile` as `δ → 0+`). -/
 noncomputable def yStar (n k : ℕ) (η : ℝ) : ℝ :=
   minCoreAux n k η (n - k)
 
@@ -482,7 +483,8 @@ def potentialShaping {S A : Type} [Fintype S] (mdp : FiniteMDP S A)
     (h : S → ℝ) (s : S) (a : A) : ℝ :=
   h s - mdp.δ * ∑ s' : S, mdp.P s a s' * h s'
 
-/-- Concrete 1-state 4-action MDP embedding the 3-outcome paradox (`A1 Cor. 7` breakdown). -/
+/-- Concrete 1-state 4-action MDP embedding the 3-outcome paradox (positive-transfer `η > 0`
+unanimity-safety failure: nonnegative gains at `ηM = 2`, strictly positive gains when `ηM > 2`). -/
 def mdpParadox1 (δ : ℝ) : FiniteMDP (Fin 1) (Fin 4) :=
   { P := fun _ _ _ => 1, δ := δ }
 
@@ -505,7 +507,7 @@ noncomputable def rPParadox1 : Fin 1 → Fin 4 → ℝ :=
 noncomputable def rRevParadox1 (M : ℝ) (i : Fin 3) : Fin 1 → Fin 4 → ℝ :=
   fun _ a => evalActionParadox (uPanel3 M i) a
 
-/-- Concrete 2-state 2-action MDP (`δ = 4/5`) for `NV5` lifting and shaping verification. -/
+/-- Concrete 2-state 2-action MDP (`δ = 4/5`) for `NV5` MDP-validity and potential-shaping invariance verification. -/
 noncomputable def mdpWitness2 : FiniteMDP (Fin 2) (Fin 2) :=
   { P := fun s a s' =>
       if a.val = 0 then
@@ -544,8 +546,9 @@ def FoundationSpec_Prop : Prop :=
     (EtaCollusionSound devs uP u W ε 0 0 s ↔
       ∃ lam : Fin n → ℝ, (∀ i ∈ W, 0 ≤ lam i) ∧
         InApproxPolar devs ε (fun ω => uP ω - ∑ i ∈ W, lam i * u i ω))) ∧
-  -- (F3) Exact A2 recovery: Thm. 4.1 / Cor. 4.9 TU deterrence, Thm. 4.5 w-fold separation,
-  -- Cor. 4.8 uniform optimality at η = 1, and Cor. B.1 passive geometric tracing
+  -- (F3) Exact A2 recovery: Thm. 4.1 / Cor. 4.9 TU deterrence, Thm. 4.5 w-fold comparison
+  -- (deterrence-threshold interpretation for v > 0, 0 < p ≤ 1, w ≥ 1; at p = 0 Lean's totalized
+  -- division yields 0 = 0 while no finite stake deters v > 0), Cor. 4.8 at η = 1, and Cor. B.1
   (∀ (n : ℕ) (W : Finset (Fin n)) (x s : Fin n → ℝ) (p : ℝ),
     (¬ HasEtaTransfer W (fun i => x i - p * s i) 1 ↔
       ∑ i ∈ W, x i < p * ∑ i ∈ W, s i)) ∧
@@ -613,9 +616,9 @@ def MainTheorem1_Prop : Prop :=
     (EtaCollusionSound pureDev3 uPParadox (uPanel3 M) Finset.univ 0 η 0 (fun _ => 0) ↔
       η * M < 2))
 
-/-- **Main Theorem 2:** Exact `yStar` characterization and all-winning equivalence (2a),
-seamless 3-regime phase transition & general proper monotone bounds with minimal-vs-all-winning
-separation (2b), and universal Non-Convexity / Symmetrization-Destroys-Deterrence (2c). -/
+/-- **Main Theorem 2:** Exact strict-deterrence total-stake infimum `yStar` and all-winning
+equivalence (2a), seamless 3-regime phase transition & general proper monotone blocking-set bounds
+with minimal-vs-all-winning gap (2b), and universal Non-Convexity / Symmetrization Failure (2c). -/
 def MainTheorem2_Prop : Prop :=
   -- (2a-i) All-winning equivalence on homogeneous (n - k)-of-n rules
   (∀ (n k : ℕ) (η : ℝ) (y : Fin n → ℝ),
@@ -697,13 +700,13 @@ def MainTheorem2_Prop : Prop :=
         HasEtaTransfer W (fun i => 1 - ybar i) η ∧
         (0 < η → 0 < phiEta W (fun i => 1 - ybar i) η))
 
-/-- **Main Theorem 3:** Unaudited hierarchy equivalence `IRCP = NE = VetoCover` (3a),
-infinitesimal `CCE` safety jump & `A3 Thm. 4.1` strategic enforcement for all `τ_i > 0` (3b),
-and exact maximin collapse, division-free `IRCP` cartel ceiling with attainment, extortion floor,
-and sharp `τ = x` vs. `(n / (n - k))`-multiplier rotating-scapegoat separation with `A3 Thm. 3.1`
-affine enforcement (3c). -/
+/-- **Main Theorem 3:** Unaudited safety equivalence between all `IRCP` distributions and all
+`MixedNE` via veto-set conical coverage (3a), infinitesimal `CCE` safety jump & `A3 Thm. 4.1`
+strategic enforcement for all `τ_i > 0` on A1-sound harmful profiles (3b), and exact maximin
+collapse, division-free `IRCP` cartel ceiling with attainment, extortion floor, and sharp `τ = x`
+vs. `(n / (n - k))`-multiplier rotating-scapegoat separation with `A3 Thm. 3.1` affine enforcement (3c). -/
 def MainTheorem3_Prop : Prop :=
-  -- (3a) Unaudited hierarchy equivalence extending A1 Prop. 6 to IRCP
+  -- (3a) Unaudited IRCP vs. MixedNE safety equivalence (extending A1 Prop. 6 via veto coverage)
   (∀ (Ω A : Type) [Fintype Ω] [Fintype A] (n : ℕ)
       (devs : A → Ω → ℝ) (uP : Ω → ℝ) (u : Fin n → Ω → ℝ)
       (Wrule : Finset (Fin n) → Prop),
@@ -776,9 +779,10 @@ def MainTheorem3_Prop : Prop :=
     ((∀ μ, IsIRCP (payoffVarII (thresholdRule n k) (fun _ => xv) (fun _ => tv)) μ →
         μ = pointMass (zeroProfile n)) ↔ (n : ℝ) * xv < ((n - k : ℕ) : ℝ) * tv))
 
-/-- **Main Theorem 4a–4b:** Exact non-terminal Bellman 4-step dynamic separation chain with
-`δ^w` convergence rate (4a), statewise all-winning discounted MDP `η`-collusion lifting,
-reward-space potential-shaping invariance, and 1-state 4-action MDP `A1 Cor. 7` breakdown (4b). -/
+/-- **Main Theorem 4a–4b:** Scalar re-entry Bellman zero-uniqueness and 4-step geometric-sum
+threshold comparison with `δ^w` convergence rate (4a), conditional statewise all-winning discounted
+MDP `η`-collusion lifting, reward-space potential-shaping invariance, and 1-state 4-action MDP
+unanimity-safety failure in the positive-transfer extension `η > 0` (4b). -/
 def MainTheorem4_Prop : Prop :=
   -- (4a-i) Non-terminal Bellman fixed-point uniqueness
   (∀ G K ρ : ℝ, 0 ≤ ρ → ρ < 1 →
@@ -842,7 +846,7 @@ def MainTheorem4_Prop : Prop :=
         discountedReturn mdp π s0 (r i) - discountedReturn mdp (markovToHist π0) s0 (r i)
       ΔP = ∑ i : Fin n, lam i * Δ i ∧
       (HasEtaTransfer Finset.univ Δ η → 0 ≤ ΔP)) ∧
-  -- (4b-iii) Concrete 1-state 4-action MDP breakdown of A1 Cor. 7 unanimity safety
+  -- (4b-iii) Concrete 1-state 4-action MDP unanimity-safety failure in the positive-transfer (η > 0) extension
   (∀ (δ M η : ℝ), 0 ≤ δ → δ < 1 → 2 ≤ M → 0 ≤ η → η ≤ 1 →
     (η * M = 2 →
       ∃ (π : HistPolicy (Fin 1) (Fin 4)) (T : Fin 3 → Fin 3 → ℝ),
@@ -865,8 +869,9 @@ def MainTheorem4_Prop : Prop :=
                 discountedReturn (mdpParadox1 δ) (markovToHist pi0Paradox1) s0 (rRevParadox1 M i)) -
               (∑ j : Fin 3, T i j) + η * (∑ j : Fin 3, T j i)))
 
-/-- **Main Theorem 4c (`NV1`–`NV5`):** Constructive rational extremal realizability and
-non-vacuity kernel witness suite spanning all four headline theorems. -/
+/-- **Main Theorem 4c (`NV1`–`NV5`):** Constructive rational kernel witnesses checking selected
+clauses across Main Theorems 1–4 (`(1b-iii)`–`(1c)`, `(2a)`–`(2b)`, `(3c-iii)`–`(3c-iv)`, `(4a)`,
+`(4b-ii)` shaping invariance via `mdpWitness2`, and `(4b-iii)`). -/
 def NVSuite_Prop : Prop :=
   -- NV1: 3-outcome paradox at M = 4 (sound at η = 1/3, unsound at η = 1/2) + 1/η law at η = 1/3
   (EtaCollusionSound pureDev3 uPParadox (uPanel3 4) Finset.univ 0 (1 / 3) 0 (fun _ => 0) ∧
